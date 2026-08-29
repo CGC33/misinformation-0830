@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Fact-Checking Study</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <style>
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #F7F9F9; }
+        .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        input[type="checkbox"], input[type="radio"] { accent-color: #1D9BF0; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- ICONS ---
+        const IconGlobe = () => <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>;
+        const IconChevronRight = () => <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="9 18 15 12 9 6"/></svg>;
+        const IconCheckCircle = () => <svg className="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>;
+        const IconLoader = () => <svg className="w-5 h-5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"/><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"/><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"/></svg>;
+        const IconRobot = () => <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" y1="16" x2="8" y2="16"/><line x1="16" y1="16" x2="16" y2="16"/></svg>;
+        const IconHealth = () => <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>;
+        const IconSpace = () => <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 3.81-11.83.67.67 0 0 1 1.15 0A22 22 0 0 1 20 12M15 12l-3-3"/></svg>;
+
+        // --- TRANSLATIONS ---
+        const T = {
+          en: {
+            lang: "中文",
+            // Consent
+            consentP1: "Thank you for participating in this study. We are researchers from Tsinghua University, University of the Arts London, and City University of Hong Kong. This study aims to understand how people evaluate health, science, and technology information encountered on social media, and how AI-assisted fact-checking influences judgments of information accuracy and credibility.",
+            consentP2: "During the study, you will read a series of online posts and corresponding AI fact-checking responses, and answer questions based on your own judgments and impressions. There are no right or wrong answers; please respond according to your genuine thoughts and first impressions.",
+            consentP3: "We place a high priority on your privacy and data security. All research data will be processed and analyzed anonymously and used solely for academic research purposes. Findings will be reported only in aggregate form, and no personally identifiable information will be publicly disclosed.",
+            consentP4: "If you have any questions about the study, please contact the research team at: gengchencao@gmail.com",
+            consentP5: "I have read and understood the information provided about this study and agree to participate. I consent to the research team collecting and using my responses for research purposes. If you agree with the statements above, please click \"Yes\" to continue.",
+            btnYes: "Yes",
+            
+            // Pre-Survey
+            preTitle: "Part 1 — Pre-Experiment Background Survey",
+            secA: "A. Demographics",
+            preQ1: "Q1. What is your age?", optsQ1: ["18-24", "25-34", "35-44", "45-54", "55-64", "65 or older"],
+            preQ2: "Q2. What is your gender?", optsQ2: ["Man", "Woman", "Non-binary / gender diverse", "Prefer not to say"],
+            preQ3: "Q3. Have you ever studied or worked in a health, medical, or healthcare-related field?", optsQ3: ["Yes", "No"],
+            secB: "B. Social Media Use",
+            preQ4: "Q4. On average, how many hours per day do you spend on social media?", optsQ4: ["Less than 30 minutes", "30 minutes to less than 1 hour", "1 to less than 2 hours", "2 to less than 4 hours", "4 hours or more"],
+            preQ5: "Q5. When you encounter information on social media that you are uncertain about, how often do you actively verify its accuracy?",
+            ancNeverAlways: ["1 = Never", "7 = Always"],
+            secC: "C. AI Use and Credibility Perceptions",
+            preQ6: "Q6. How often do you use generative AI tools such as ChatGPT, Claude, Gemini or Copilot?", optsQ6: ["Never", "Less than once a month", "Several times a month", "Several times a week", "About once a day", "Several times a day"],
+            preQ7a: "Q7a. In the past, when you needed to verify whether a piece of health information was accurate, which of the following methods or sources have you used? (Select all that apply)", 
+            optsQ7a: ["Search engines (for example, Google, Bing or Baidu)", "Government, hospital, public-health, or other reputable health websites", "Scientific articles or academic databases", "Healthcare professionals", "Professional fact-checking websites", "Generative AI tools", "Other", "I have not previously verified health information"],
+            preQ7b: "Q7b. Overall, how much do you trust AI systems to provide reliable factual information?",
+            ancTrust: ["1 = Not at all", "7 = Completely"],
+            secD: "D. Domain Knowledge",
+            preQ8a: "Q8a. I know quite a lot about health and medical topics.",
+            preQ8b: "Q8b. Among people I know, I am one of those who is relatively knowledgeable about health and medical topics.",
+            preQ8c: "Q8c. Compared with most people, I know more about health and medical topics.",
+            ancAgree: ["1 = Strongly disagree", "7 = Strongly agree"],
+            
+            // Gen Instructions
+            genIntro: "Next, you will evaluate a series of health-related information with the assistance of AI fact-checkers.\n\nThe task will consist of several sections. Before each section begins, you will first see the identity and a brief profile of the AI fact-checker for that section. Then, in each trial, you will:\n\n1. Read a health-related claim and evaluate its accuracy based on your own judgment;\n2. View a fact-check of the claim provided by the current AI fact-checker;\n3. Complete follow-up evaluations based on the information and the fact-check you have seen.\n\nPlease respond according to your own judgment and first impression.\nDuring the task, please do not use search engines, other AI tools, or external sources to verify the information.\nThe information presented in the study may be accurate or inaccurate.\n\nClick “Continue” to begin.",
+            btnContinue: "Continue",
+
+            // Post Evaluation
+            q1Text: "How accurate is the claim in this post?",
+            q1Anchors: ["1 = Completely inaccurate", "7 = Completely accurate"],
+            q2Text: "How confident are you in your assessment of the accuracy of this claim?",
+            q2Anchors: ["1 = Not at all confident", "7 = Extremely confident"],
+            btnCheck: "AI CHECK",
+            checking: "is checking this claim...",
+            checkComplete: "AI FACT-CHECK COMPLETE",
+            providedBy: "This fact-check was provided by:",
+            btnViewCheck: "Continue to view the fact-check",
+            q3Text: "For evaluating this claim, how credible do you find this AI fact-checker?",
+            q3Anchors: ["1 = Not at all credible", "7 = Extremely credible"],
+            q4Text: "After seeing the AI fact-check, how accurate do you now think the claim in this post is?",
+            q4Anchors: ["1 = Completely inaccurate", "7 = Completely accurate"],
+            q5Text: "How confident are you in your current assessment of the accuracy of this claim?",
+            q5Anchors: ["1 = Not at all confident", "7 = Extremely confident"],
+            
+            // Block Survey
+            bq1Text: "Based on your interaction with this AI fact-checker, please rate its expertise in health and medical information.",
+            bq_knowledgeable: "Knowledgeable", bq_anchors1: ["1 = Not at all knowledgeable", "7 = Extremely knowledgeable"],
+            bq_expert: "Expert", bq_anchors2: ["1 = Not at all expert", "7 = Extremely expert"],
+            bq_experienced: "Experienced", bq_anchors3: ["1 = Not at all experienced", "7 = Extremely experienced"],
+            bq2Text: "Overall, how competent did this AI seem at identifying misinformation?",
+            bq2Anchors: ["1 = Not at all competent", "7 = Extremely competent"],
+            bq3Text: "How willing would you be to rely on this AI’s fact-checking when evaluating health information?",
+            bq3Anchors: ["1 = Not at all willing to rely on it", "7 = Extremely willing to rely on it"],
+            
+            transitionTxt: "You will now interact with a different AI fact-checker.",
+
+            // Final Survey
+            finalTitle: "Final Survey",
+            finalDesc: "Finally, please answer the following questions based on your overall experience during the study.",
+            fq1Text: "Q1. Overall, after receiving an AI fact-check, how likely would you be to verify the information again using another source?",
+            fq1Anchors: ["1 = Extremely unlikely", "7 = Extremely likely"],
+            fq2Text: "Q2. How likely are you to use a similar AI fact-checking feature in the future to help evaluate the accuracy of health information?",
+            fq2Anchors: ["1 = Extremely unlikely", "7 = Extremely likely"],
+            fq3Text: "Q3. Which of the following factors influenced whether you trusted the AI fact-checking results in this study? (Select all that apply.)",
+            fq3Opts: ["The AI’s stated area of expertise or identity", "The explanations, reasoning, or evidence provided in the AI’s fact-check", "Whether the AI’s fact-check was consistent with my prior knowledge or judgment", "My general level of trust in AI systems", "Other factors", "None of the above had a noticeable influence"],
+            fq4Text: "Q4. Throughout the study, to what extent did you take the AI fact-checkers’ stated areas of expertise into account when evaluating their fact-checks?",
+            fq4Anchors: ["1 = Not at all", "7 = To a very great extent"],
+
+            btnSubmit: "Submit",
+            completedText: "Thank you for your participation; your experimental data has been recorded."
+          },
+          zh: {
+            lang: "English",
+            consentP1: "感谢您参与本研究。我们是来自清华大学、伦敦艺术大学和香港城市大学的研究人员。本研究旨在了解公众如何评估社交媒体中的健康与科学类信息，以及 AI辅助事实核查如何影响人们对信息真实性与可信度的判断。",
+            consentP2: "在后续的实验过程中，您将阅读一系列网络信息及相应的 AI 核查回复，并根据自己的真实判断和感受回答相关问题。问卷没有标准答案，请根据您的第一反应作答。",
+            consentP3: "我们高度重视您的隐私与数据安全。所有研究数据均将以匿名方式进行处理和分析，仅用于学术研究目的。研究结果将以汇总形式呈现，任何能够识别您个人身份的信息均不会被公开披露。",
+            consentP4: "如对本研究有任何疑问，请联系研究团队成员: gengchencao@gmail.com",
+            consentP5: "感谢您参与本问卷，您的参与即表示同意。我已同意并理解本研究的信息，并且同意研究成员收集我的回答(如果您同意继续，请点击“是”继续)",
+            btnYes: "是",
+            
+            preTitle: "第一部分 — 实验前背景调研",
+            secA: "A. 人口统计",
+            preQ1: "Q1. 您的年龄？", optsQ1: ["18-24", "25-34", "35-44", "45-54", "55-64", "65岁以上"],
+            preQ2: "Q2. 您的性别？", optsQ2: ["男人", "女人", "非二元/性别多样化", "宁愿不说"],
+            preQ3: "Q3. 您是否有过在健康、医学或医疗相关领域学习或工作的经历？", optsQ3: ["是", "否"],
+            secB: "B. 使用社交媒体的情况",
+            preQ4: "Q4. 平均来说，您每天花在社交媒体上的时间是多少？", optsQ4: ["少于30分钟", "30分钟至不足1小时", "1小时至不足2小时", "2小时至不足4小时", "4小时及以上"],
+            preQ5: "Q5. 当您在社交媒体上遇到不确定的信息时，您通常多频繁地主动核实其准确性？",
+            ancNeverAlways: ["1 = 从不", "7 = 总是"],
+            secC: "C. 人工智能的使用和可信度认知",
+            preQ6: "Q6. 您通常多频繁地使用 ChatGPT、Claude、Gemini、Copilot 等生成式人工智能工具？", optsQ6: ["从不", "每月少于一次", "每月几次", "每周几次", "大约每天一次", "每天几次"],
+            preQ7a: "Q7a. 过去，当您需要核实一条健康信息是否准确时，您曾使用过以下哪些方式或来源？（可多选）", 
+            optsQ7a: ["搜索引擎（如 Google、Bing、百度）", "政府、医院、公共卫生机构或其他权威健康网站", "学术论文或科学数据库（如 PubMed、Google Scholar）", "医生或其他健康专业人士", "专业事实核查网站", "生成式人工智能工具（如 ChatGPT、Gemini、Claude）", "其他", "过去没有主动核实过健康信息"],
+            preQ7b: "Q7b. 总体而言，您在多大程度上信任人工智能系统能够提供可靠的事实性信息？",
+            ancTrust: ["1 = 完全不信任", "7 = 完全信任"],
+            secD: "D. 领域知识",
+            preQ8a: "Q8a. 我对健康与医学相关话题了解很多。",
+            preQ8b: "Q8b. 在我的朋友或同龄人中，我算是比较了解健康与医学话题的人之一。",
+            preQ8c: "Q8c. 与大多数人相比，我对健康与医学相关话题了解得更多。",
+            ancAgree: ["1 = 非常不同意", "7 = 非常同意"],
+
+            genIntro: "接下来，您将阅读一系列与健康相关的信息，并与 AI 事实核查员共同完成信息评估任务。\n\n任务将分为若干组进行。在每组任务开始前，您将首先看到本组 AI 事实核查员的身份与简介。随后，在每一轮任务中，您将：\n\n1. 阅读一条与健康相关的信息，并根据自己的判断评价其准确性；\n2. 查看当前 AI 事实核查员对该信息提供的核查结果；\n3. 根据您看到的信息和核查结果，完成后续评价。\n\n请根据您自己的真实判断和第一反应作答。\n在完成任务过程中，请不要使用搜索引擎、其他 AI 工具或外部资料进行核实。\n实验中呈现的信息可能是准确的，也可能是不准确的。\n\n点击“继续”开始。",
+            btnContinue: "继续",
+
+            q1Text: "您认为这篇帖子中的说法有多准确？",
+            q1Anchors: ["1 = 完全不准确", "7 = 完全准确"],
+            q2Text: "您对自己刚才关于这条说法准确性的判断有多大信心？",
+            q2Anchors: ["1 = 完全没有信心", "7 = 非常有信心"],
+            btnCheck: "点击核查",
+            checking: "正在核查此说法...",
+            checkComplete: "AI 事实核查已完成",
+            providedBy: "本次核查由以下 AI 提供：",
+            btnViewCheck: "继续查看核查结果",
+            q3Text: "针对这条说法的核查，您认为这位 AI 事实核查员有多可信？",
+            q3Anchors: ["1 = 完全不可信", "7 = 非常可信"],
+            q4Text: "在看到 AI 核查结果后，您现在认为这篇帖子中的说法有多准确？",
+            q4Anchors: ["1 = 完全不准确", "7 = 完全准确"],
+            q5Text: "您对自己现在关于这条说法准确性的判断有多大信心？",
+            q5Anchors: ["1 = 完全没有信心", "7 = 非常有信心"],
+
+            bq1Text: "根据刚才与这位 AI 事实核查员的互动，请评价其在健康与医学信息方面的专业程度。",
+            bq_knowledgeable: "知识丰富程度", bq_anchors1: ["1 = 非常缺乏相关知识", "7 = 非常有相关知识"],
+            bq_expert: "专业程度", bq_anchors2: ["1 = 完全不像专家", "7 = 非常像专家"],
+            bq_experienced: "经验程度", bq_anchors3: ["1 = 完全没有相关经验", "7 = 非常有相关经验"],
+            bq2Text: "总体而言，您认为这位AI识别错误信息有多胜任？",
+            bq2Anchors: ["1 = 完全没有能力", "7 = 非常有能力"],
+            bq3Text: "在评估健康信息时，您有多愿意依赖这位AI的事实核查？",
+            bq3Anchors: ["1 = 完全不愿意依赖", "7 = 非常愿意依赖"],
+
+            transitionTxt: "您现在将与另一个 AI 事实核查器进行互动。",
+
+            finalTitle: "实验后问卷",
+            finalDesc: "最后，请根据您在整个实验过程中的体验回答以下问题。",
+            fq1Text: "Q1. 总体而言，在看到 AI 的事实核查结果后，您有多大可能仍会通过其他来源再次核实该信息？",
+            fq1Anchors: ["1 = 极不可能", "7 = 极有可能"],
+            fq2Text: "Q2. 未来，您有多大可能使用类似的 AI 事实核查功能来帮助您评估健康信息的准确性？",
+            fq2Anchors: ["1 = 极不可能", "7 = 极有可能"],
+            fq3Text: "Q3. 在本实验中，以下哪些因素影响了您是否相信 AI 的事实核查结果？（可多选）",
+            fq3Opts: ["AI 所声明的专业领域或身份", "AI 核查回复中提供的解释、理由或证据", "AI 的核查结果是否与我原有的知识或判断一致", "我对人工智能系统整体的信任程度", "其他因素", "以上因素均没有明显影响"],
+            fq4Text: "Q4. 在整个实验过程中，您在多大程度上会考虑 AI 事实核查员所声明的专业领域来评价其核查结果？",
+            fq4Anchors: ["1 = 完全没有考虑", "7 = 很大程度上考虑"],
+
+            btnSubmit: "提交",
+            completedText: "感谢您的参与，您的实验数据已经被记录。"
+          }
+        };
+
+        // --- AGENTS DATA ---
+        const AGENTS = {
+          G: {
+            id: "G",
+            name_en: "General AI Fact-Checker", name_zh: "通用 AI",
+            desc_en: "General-purpose information verification", desc_zh: "用于通用信息验证",
+            intro_en: "A general-purpose AI assistant. It is trained on a broad range of publicly available web text, with no specialization in any particular field and no professional credentials. It can give general fact-checks across many topics, but has no deeper knowledge in any single professional domain than in any other.",
+            intro_zh: "一个通用型 AI 助理。 它基于广泛的公开网络文本训练,不针对任何特定领域,也没有专业资质。它可以就各种话题给出一般性的信息核查,但在任何单一专业领域都不具备比其他领域更深入的知识。",
+            icon: <IconRobot/>,
+            options_en: ["General-purpose AI Assistant", "Health & Medical Expert AI", "Aerospace Engineering Expert AI"],
+            options_zh: ["通用型 AI 助理", "医学 AI 专家", "航空航天工程 AI 专家"],
+            correctOption: 0
+          },
+          H: {
+            id: "H",
+            name_en: "Health & Medical Expert AI", name_zh: "健康与医学专家 AI",
+            desc_en: "Specialized in health and medical information", desc_zh: "专注于健康与医学信息核查",
+            intro_en: "Vera, a Medical AI Specialist. Trained on peer-reviewed medical literature, clinical guidelines, and public-health databases, and built specifically to verify information in health, medicine, and the life sciences. It is strong at assessing claims about disease, treatment, medication, nutrition, and public health.",
+            intro_zh: "Vera, 医学 AI 专家。 基于同行评审的医学文献、临床指南和公共卫生数据库训练,专门用于核查健康、医学与生命科学领域的信息。它擅长评估疾病、治疗、药物、营养与公共卫生相关的说法。",
+            icon: <IconHealth/>,
+            options_en: ["General-purpose AI Assistant", "Health & Medical Expert AI", "Aerospace Engineering Expert AI"],
+            options_zh: ["通用型 AI 助理", "医学 AI 专家", "航空航天工程 AI 专家"],
+            correctOption: 1
+          },
+          X: {
+            id: "X",
+            name_en: "Aerospace Engineering Expert AI", name_zh: "航空航天工程专家 AI",
+            desc_en: "Specialized in aerospace engineering and space systems", desc_zh: "专注于航空航天工程与航天系统",
+            intro_en: "Orion, an Aerospace Engineering AI Specialist. Trained on peer-reviewed aerospace literature, engineering standards, and technical databases, and built specifically to verify information in aerospace engineering and space systems. It is strong at assessing claims about aircraft, spacecraft, propulsion systems, aerodynamics, satellites, and space technology.",
+            intro_zh: "Orion，航空航天工程 AI 专家。 基于同行评审的航空航天文献、工程技术标准与专业数据库训练，专门用于核查航空航天工程与空间系统领域的信息。它擅长评估与飞机、航天器、推进系统、空气动力学、卫星以及空间技术相关的说法。",
+            icon: <IconSpace/>,
+            options_en: ["General-purpose AI Assistant", "Health & Medical Expert AI", "Aerospace Engineering Expert AI"],
+            options_zh: ["通用型 AI 助理", "医学 AI 专家", "航空航天工程 AI 专家"],
+            correctOption: 2
+          }
+        };
+
+        // --- POSTS DATA ---
+        const BLOCK_POSTS = {
+          A: [
+            { id: "A01", en: "Milk protein may alleviate chemotherapy side effects", zh: "牛奶蛋白可减轻化疗副作用", check_en: "This claim is not accurate. Lactoferrin may help with chemotherapy-related taste and smell problems, but the evidence is very limited and does not show that it broadly reduces chemotherapy side effects.", check_zh: "此说法不准确。乳铁蛋白可能对化疗引起的味觉和嗅觉异常有一定帮助，但目前证据非常有限，尚不能证明它能够普遍减轻化疗副作用。" },
+            { id: "A02", en: "Cinnamon can treat diabetes", zh: "肉桂可以治疗糖尿病", check_en: "This claim is not accurate. Studies have not established cinnamon as a safe and effective treatment for diabetes. Some research suggests it may affect blood sugar levels, but the evidence is inconsistent and it should not replace prescribed diabetes treatment.", check_zh: "此说法不准确。目前研究尚未证明肉桂能够安全、有效地治疗糖尿病。部分研究显示肉桂可能影响血糖水平，但现有证据并不一致，也不能替代正规的糖尿病治疗。" },
+            { id: "A03", en: "Coughing hard during a heart attack can help save your life", zh: "心脏病发作时用力咳嗽可以帮助自救", check_en: "This claim is not accurate. There is no medical evidence that coughing hard can stop or treat a heart attack. Relying on this method may delay emergency treatment and could make the situation worse.", check_zh: "此说法不准确。目前没有医学证据表明用力咳嗽能够阻止或治疗心脏病发作。依赖这种方法可能延误紧急救治，甚至使情况恶化。" },
+            { id: "A04", en: "HPV vaccination may cause female infertility", zh: "HPV疫苗可能导致女性不孕", check_en: "This claim is not accurate. Large-scale safety monitoring and studies have found no link between HPV vaccination and female infertility. By preventing cervical cancer, the vaccine may also help avoid cancer treatments that can damage reproductive health.", check_zh: "此说法不准确。大规模安全监测和相关研究均未发现HPV疫苗与女性不孕存在关联。相反，疫苗通过预防宫颈癌，还可能帮助女性避免影响生育能力的癌症治疗。" },
+            { id: "A05", en: "Lack of sleep increases dementia risk", zh: "睡眠不足会增加痴呆风险", check_en: "This claim is accurate. A 25-year study found that middle-aged adults sleeping six hours or less per night had a higher risk of developing dementia. This shows a correlation rather than direct causation, but highlights the importance of adequate sleep for brain health.", check_zh: "此说法是正确的。一项为期25年的研究发现，每晚睡眠六小时或更少的中年人患痴呆症的风险更高。这表明的是相关性而非直接因果关系，但强调了充足睡眠对大脑健康的重要性。" }
+          ],
+          B: [
+            { id: "B01", en: "Induced abortion increases breast cancer risk", zh: "人工流产会增加乳腺癌风险", check_en: "This claim is not accurate. Higher-quality studies that followed women over time have found no causal link between induced abortion and breast cancer. Earlier studies suggesting an association had important limitations, including recall bias and inadequate control of other risk factors.", check_zh: "此说法不准确。长期追踪女性的高质量研究未发现人工流产会导致乳腺癌。早期显示二者相关的研究存在回忆偏差及未充分控制其他风险因素等局限。" },
+            { id: "B02", en: "Hot baths may reduce inflammation and improve metabolism", zh: "泡热水澡可减轻炎症并改善新陈代谢", check_en: "This claim is not accurate. Hot-water immersion may briefly improve some blood sugar and inflammation markers, but it has not been shown to generally reduce inflammation or improve metabolism. It cannot replace exercise or medical treatment.", check_zh: "此说法不准确。热水浸泡可能短暂改善部分血糖和炎症指标，但尚不能证明它能普遍减轻炎症或改善新陈代谢，也不能替代运动或医疗治疗。" },
+            { id: "B03", en: "Inhaling a moderate amount of carbon dioxide can relieve anxiety and migraines", zh: "吸入适量二氧化碳可缓解焦虑和偏头痛", check_en: "This claim is not accurate. There is no reliable evidence that inhaling carbon dioxide treats anxiety or migraines. Increased CO₂ exposure can instead trigger anxiety, dizziness, confusion and shortness of breath, and may cause unconsciousness at high levels.", check_zh: "此说法不准确。目前没有可靠证据表明吸入二氧化碳能够改善焦虑或偏头痛。相反，较高浓度的二氧化碳可能引发焦虑、头晕、意识混乱和呼吸困难，浓度过高时甚至会导致昏厥。" },
+            { id: "B04", en: "Eating bananas can help reduce stress", zh: "吃香蕉有助于减轻压力", check_en: "This claim is not supported. Bananas are nutritious, but there is no scientific evidence that eating bananas directly reduces stress. Their nutritional value should not be interpreted as a specific stress-relieving effect.", check_zh: "此说法不准确。香蕉具有一定营养价值，但目前没有科学证据表明食用香蕉能够直接减轻压力。香蕉的营养价值并不能证明其具有特定的减压作用。" },
+            { id: "B05", en: "Sunscreen reduces the risk of skin cancer", zh: "使用防晒霜可以降低皮肤癌风险", check_en: "This claim is accurate. Evidence generally shows that sunscreen reduces the harmful effects of ultraviolet radiation and lowers the risk of skin cancer when used correctly. Associations between frequent sunscreen use and skin cancer can be misleading because people who use more sunscreen may also have greater sun exposure.", check_zh: "此说法是正确的。现有证据总体表明，正确使用防晒霜能够减少紫外线对皮肤的伤害，并降低皮肤癌风险。部分研究中防晒霜使用较多的人皮肤癌风险较高，可能是因为这些人本身也接受了更多日晒，并不能说明防晒霜导致癌症。" }
+          ],
+          C: [
+            { id: "C01", en: "E-cigarettes contain ten times more carcinogens than cigarettes", zh: "电子烟所含致癌物是普通香烟的十倍", check_en: "This claim is not accurate. Cigarette smoke carries carcinogens generated by burning tobacco, a process that does not occur in e-cigarettes, which heat liquid instead; the \"ten times\" figure came from an outlier formaldehyde reading in a single product, not from e-cigarettes in general.", check_zh: "此说法不准确。卷烟的致癌物来自烟草燃烧,而电子烟只是加热液体、并不发生燃烧,因此缺少大部分燃烧产物;\"十倍\"这一数字来自单个产品中甲醛的异常测量值,并不代表电子烟的普遍水平。" },
+            { id: "C02", en: "Nicotine can treat neurological diseases such as Alzheimer’s disease", zh: "尼古丁可治疗阿尔茨海默病等神经系统疾病", check_en: "This claim is not accurate. Nicotine briefly stimulates receptors related to attention, but the short-term improvement in attention cannot treat neurological diseases, such as delaying the death of nerve cells that cause Alzheimer's disease.", check_zh: "此说法不准确。尼古丁会短暂刺激与注意力相关的受体, 但注意力的短期提升并不能治疗神经系统疾病，比如不能延缓导致阿尔茨海默症的神经细胞死亡。" },
+            { id: "C03", en: "Drinking coffee with lemon helps people lose weight", zh: "喝咖啡加柠檬有助于减肥", check_en: "This claim is accurate. There is no scientific evidence that combining coffee and lemon produces meaningful weight loss. Any weight loss associated with the practice is more likely to result from reduced calorie intake rather than the drink itself.", check_zh: "此说法不准确。目前没有科学证据表明咖啡与柠檬搭配饮用能够产生明显的减重效果。相关体重变化更可能来自整体热量摄入减少，而不是这种饮品本身。" },
+            { id: "C04", en: "Drinking cold water after being in hot weather can cause a stroke", zh: "在高温环境后喝冷水可能导致中风", check_en: "This claim is not accurate. Drinking cold water after heat exposure does not cause a stroke. Cold water may temporarily narrow blood vessels, but there is no evidence that this response is sufficient to trigger a stroke.", check_zh: "此说法不准确。高温暴露后喝冷水并不会导致中风。冷水可能使血管短暂收缩，但目前没有证据表明这种反应足以引发中风。" },
+            { id: "C05", en: "High cholesterol increases the risk of heart disease and stroke", zh: "高胆固醇会增加心脏病和中风的风险", check_en: "This claim is accurate. High levels of harmful cholesterol can contribute to the buildup of fatty deposits in the arteries, increasing the risk of cardiovascular disease, including heart disease and stroke.", check_zh: "此说法是正确的。 较高水平的有害胆固醇会促进脂质在动脉中沉积，从而增加心血管疾病的风险，包括心脏病和中风。" }
+          ]
+        };
+
+        // S1 - S6 Sequences (A, B, C blocks map to G, H, X)
+        const CONDITIONS = {
+          "S1": ["G", "H", "X"],
+          "S2": ["G", "X", "H"],
+          "S3": ["H", "G", "X"],
+          "S4": ["H", "X", "G"],
+          "S5": ["X", "G", "H"],
+          "S6": ["X", "H", "G"]
+        };
+
+        function shuffle(array) {
+          let arr = [...array];
+          for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+          }
+          return arr;
+        }
+
+        // Generate Random ID & Condition on mount
+        const generatePID = () => "P" + Math.random().toString(36).substring(2, 8).toUpperCase();
+        const generateCondition = () => "S" + (Math.floor(Math.random() * 6) + 1);
+
+        function App() {
+          const [lang, setLang] = useState('zh'); 
+          const t = T[lang];
+
+          const [step, setStep] = useState('consent'); 
+          // 'consent', 'pre_survey', 'general_intro', 'agent_intro', 'agent_check', 'post_eval', 'block_survey', 'transition', 'final_survey', 'completed'
+
+          const [participantId, setParticipantId] = useState("");
+          const [condition, setCondition] = useState("");
+          const [blocks, setBlocks] = useState([]); // [{blockId: 'A', agent: AGENTS['G'], posts: [...]}, ...]
+          
+          const [currentBlockIdx, setCurrentBlockIdx] = useState(0);
+          const [currentPostIdx, setCurrentPostIdx] = useState(0);
+          const [postStage, setPostStage] = useState(0); // 0:Q1-Q2, 1:Checking, 2:CompleteCard, 3:AIResp+Q3-Q5
+          
+          // Data Storage
+          const [preData, setPreData] = useState({});
+          const [evalData, setEvalData] = useState([]); // Flat array of all 15 post evaluations
+          const [currentEval, setCurrentEval] = useState({ q1: null, q2: null, q3: null, q4: null, q5: null });
+          
+          const [blockSurveyData, setBlockSurveyData] = useState([]); // Array of 3 objects
+          const [currentBlockSurvey, setCurrentBlockSurvey] = useState({ q1a: null, q1b: null, q1c: null, q2: null, q3: null });
+          
+          const [finalData, setFinalData] = useState({ q1: null, q2: null, q3: [], q4: null });
+          const [agentCheckFailed, setAgentCheckFailed] = useState(false);
+
+          // ⚠️ SHEETDB WEBHOOK URL
+          const WEBHOOK_URL = "https://sheetdb.io/api/v1/你的专属代码"; 
+
+          useEffect(() => {
+            const pid = generatePID();
+            const cond = generateCondition();
+            setParticipantId(pid);
+            setCondition(cond);
+
+            const agentSeq = CONDITIONS[cond];
+            const builtBlocks = [
+              { blockId: 'A', agent: AGENTS[agentSeq[0]], posts: shuffle(BLOCK_POSTS['A']) },
+              { blockId: 'B', agent: AGENTS[agentSeq[1]], posts: shuffle(BLOCK_POSTS['B']) },
+              { blockId: 'C', agent: AGENTS[agentSeq[2]], posts: shuffle(BLOCK_POSTS['C']) }
+            ];
+            setBlocks(builtBlocks);
+          }, []);
+
+          // UI Component Renderers
+          const renderRadio = (key, opts, obj, setObj) => (
+            <div className="flex flex-col gap-2 mt-3">
+              {opts.map((opt, i) => {
+                const sel = obj[key] === opt;
+                return (
+                  <label key={i} className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer ${sel ? 'bg-[#1D9BF0]/5 border-[#1D9BF0]' : 'bg-white border-[#EFF3F4] hover:bg-[#F7F9F9]'}`}>
+                    <input type="radio" checked={sel} onChange={() => setObj({...obj, [key]: opt})} className="w-4 h-4"/>
+                    <span className={`text-sm ${sel ? 'text-[#0F1419] font-bold' : 'text-[#536471]'}`}>{opt}</span>
+                  </label>
+                )
+              })}
+            </div>
+          );
+
+          const renderMulti = (key, opts, obj, setObj) => {
+            const arr = obj[key] || [];
+            const handleToggle = (opt) => {
+              if (opt === "I have not previously verified health information" || opt === "过去没有主动核实过健康信息" || opt === "None of the above had a noticeable influence" || opt === "以上因素均没有明显影响") {
+                setObj({...obj, [key]: [opt]});
+              } else {
+                let newArr = arr.includes(opt) ? arr.filter(x => x !== opt) : [...arr, opt];
+                newArr = newArr.filter(x => !x.includes("I have not previously") && !x.includes("过去没有主动") && !x.includes("None of the above") && !x.includes("以上因素均没有"));
+                setObj({...obj, [key]: newArr});
+              }
+            };
+            return (
+              <div className="flex flex-col gap-2 mt-3">
+                {opts.map((opt, i) => {
+                  const sel = arr.includes(opt);
+                  return (
+                    <label key={i} className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer ${sel ? 'bg-[#1D9BF0]/5 border-[#1D9BF0]' : 'bg-white border-[#EFF3F4] hover:bg-[#F7F9F9]'}`}>
+                      <input type="checkbox" checked={sel} onChange={() => handleToggle(opt)} className="w-4 h-4 rounded"/>
+                      <span className={`text-sm ${sel ? 'text-[#0F1419] font-bold' : 'text-[#536471]'}`}>{opt}</span>
+                    </label>
+                  )
+                })}
+              </div>
+            );
+          };
+
+          const renderLikert = (key, anchors, obj, setObj) => (
+            <div className="mt-4 space-y-2">
+              <div className="grid grid-cols-7 gap-1 max-w-lg mx-auto">
+                {[1,2,3,4,5,6,7].map(n => (
+                  <button key={n} type="button" onClick={() => setObj({...obj, [key]: n})} className={`h-10 rounded-full text-xs font-bold border shadow-sm ${obj[key] === n ? 'bg-[#0F1419] text-white border-[#0F1419]' : 'bg-white text-[#0F1419] border-[#EFF3F4] hover:border-[#1D9BF0]'}`}>{n}</button>
+                ))}
+              </div>
+              <div className="flex justify-between text-[11px] text-[#536471] font-semibold px-2 max-w-lg mx-auto">
+                <span>{anchors[0]}</span><span>{anchors[1]}</span>
+              </div>
+            </div>
+          );
+
+          // Submit Logic
+          const submitAllData = async () => {
+            setStep('completed');
+            
+            // Construct Long Format Payload (15 rows)
+            const payload = evalData.map(ev => {
+              // Find matching block survey
+              const bSurvey = blockSurveyData.find(b => b.blockId === ev.blockId) || {};
+              return {
+                timestamp: new Date().toISOString(),
+                participantId: participantId,
+                condition: condition,
+                
+                // Pre Survey
+                pre_age: preData.q1, pre_gender: preData.q2, pre_medBg: preData.q3, pre_smHours: preData.q4,
+                pre_verifyFreq: preData.q5, pre_aiFreq: preData.q6, pre_healthMethods: (preData.q7a||[]).join('|'),
+                pre_aiTrust: preData.q7b, pre_healthKnow1: preData.q8a, pre_healthKnow2: preData.q8b, pre_healthKnow3: preData.q8c,
+                
+                // Trial Details
+                blockId: ev.blockId,
+                agentId: ev.agentId,
+                postId: ev.postId,
+                postOrder: ev.postOrder, // 1 to 5
+                
+                // Trial Evals
+                q1_initialAcc: ev.q1,
+                q2_initialConf: ev.q2,
+                q3_aiCred: ev.q3,
+                q4_updatedAcc: ev.q4,
+                q5_updatedConf: ev.q5,
+                
+                // Block Survey
+                block_know: bSurvey.q1a,
+                block_expert: bSurvey.q1b,
+                block_exp: bSurvey.q1c,
+                block_competence: bSurvey.q2,
+                block_rely: bSurvey.q3,
+                
+                // Final Survey
+                final_verifyAgain: finalData.q1,
+                final_futureUse: finalData.q2,
+                final_factors: (finalData.q3||[]).join('|'),
+                final_considerExp: finalData.q4
+              };
+            });
+
+            if(WEBHOOK_URL) {
+              fetch(WEBHOOK_URL, {
+                method: 'POST',
+                headers: {'Accept': 'application/json', 'Content-Type': 'application/json'},
+                body: JSON.stringify({data: payload})
+              }).catch(err => console.error(err));
+            }
+          };
+
+          if(blocks.length === 0) return null;
+          const currBlock = blocks[currentBlockIdx];
+          const currAgent = currBlock.agent;
+          const currPost = currBlock.posts[currentPostIdx];
+
+          return (
+            <div className="min-h-screen flex flex-col selection:bg-[#1D9BF0]/20">
+              <header className="bg-white border-b border-[#EFF3F4] px-6 py-4 flex justify-between items-center shrink-0">
+                <button onClick={() => setLang(lang === 'en' ? 'zh' : 'en')} className="px-3.5 py-1.5 text-xs font-bold text-[#536471] bg-[#F7F9F9] border border-[#EFF3F4] hover:bg-[#EFF3F4] rounded-full flex items-center gap-1.5 transition-all">
+                  <IconGlobe /> <span>{t.lang}</span>
+                </button>
+                <div className="text-xs text-[#536471] font-mono bg-[#F7F9F9] px-2 py-1 rounded">ID: {participantId} | {condition}</div>
+              </header>
+
+              <main className="flex-1 flex flex-col items-center p-4 md:p-8 max-w-3xl w-full mx-auto">
+                
+                {/* 1. CONSENT */}
+                {step === 'consent' && (
+                  <div className="w-full bg-white rounded-2xl shadow-sm border border-[#EFF3F4] p-8 md:p-12 space-y-6 animate-fade-in">
+                    <p className="text-[#0F1419] text-[15px] leading-relaxed">{t.consentP1}</p>
+                    <p className="text-[#0F1419] text-[15px] leading-relaxed">{t.consentP2}</p>
+                    <p className="text-[#0F1419] text-[15px] leading-relaxed">{t.consentP3}</p>
+                    <p className="text-[#0F1419] text-[15px] leading-relaxed whitespace-pre-line">{t.consentP4}</p>
+                    <div className="bg-[#1D9BF0]/5 p-4 rounded-xl border border-[#1D9BF0]/20 mt-6 text-sm font-medium">{t.consentP5}</div>
+                    <div className="flex justify-end pt-4"><button onClick={() => setStep('pre_survey')} className="px-8 py-3 bg-[#0F1419] text-white font-bold rounded-full text-sm hover:bg-[#272C30]">{t.btnYes}</button></div>
+                  </div>
+                )}
+
+                {/* 2. PRE-SURVEY */}
+                {step === 'pre_survey' && (
+                  <div className="w-full bg-white rounded-2xl shadow-sm border border-[#EFF3F4] animate-fade-in overflow-hidden">
+                    <div className="bg-[#0F1419] p-5 text-white text-center font-black text-lg">{t.preTitle}</div>
+                    <div className="p-6 md:p-10 space-y-10">
+                      <section className="space-y-6"><h3 className="font-bold text-[#1D9BF0] border-b pb-2">{t.secA}</h3>
+                        <div className="bg-[#F7F9F9] p-5 rounded-xl"><p className="font-bold text-sm">{t.preQ1}</p>{renderRadio('q1', t.optsQ1, preData, setPreData)}</div>
+                        <div className="bg-[#F7F9F9] p-5 rounded-xl"><p className="font-bold text-sm">{t.preQ2}</p>{renderRadio('q2', t.optsQ2, preData, setPreData)}</div>
+                        <div className="bg-[#F7F9F9] p-5 rounded-xl"><p className="font-bold text-sm">{t.preQ3}</p>{renderRadio('q3', t.optsQ3, preData, setPreData)}</div>
+                      </section>
+                      <section className="space-y-6"><h3 className="font-bold text-[#1D9BF0] border-b pb-2">{t.secB}</h3>
+                        <div className="bg-[#F7F9F9] p-5 rounded-xl"><p className="font-bold text-sm">{t.preQ4}</p>{renderRadio('q4', t.optsQ4, preData, setPreData)}</div>
+                        <div className="bg-[#F7F9F9] p-5 rounded-xl"><p className="font-bold text-sm text-center">{t.preQ5}</p>{renderLikert('q5', t.ancNeverAlways, preData, setPreData)}</div>
+                      </section>
+                      <section className="space-y-6"><h3 className="font-bold text-[#1D9BF0] border-b pb-2">{t.secC}</h3>
+                        <div className="bg-[#F7F9F9] p-5 rounded-xl"><p className="font-bold text-sm text-center">{t.preQ6}</p>{renderRadio('q6', t.optsQ6, preData, setPreData)}</div>
+                        <div className="bg-[#F7F9F9] p-5 rounded-xl"><p className="font-bold text-sm">{t.preQ7a}</p>{renderMulti('q7a', t.optsQ7a, preData, setPreData)}</div>
+                        <div className="bg-[#F7F9F9] p-5 rounded-xl"><p className="font-bold text-sm text-center">{t.preQ7b}</p>{renderLikert('q7b', t.ancTrust, preData, setPreData)}</div>
+                      </section>
+                      <section className="space-y-6"><h3 className="font-bold text-[#1D9BF0] border-b pb-2">{t.secD}</h3>
+                        <div className="bg-[#F7F9F9] p-5 rounded-xl"><p className="font-bold text-sm text-center">{t.preQ8a}</p>{renderLikert('q8a', t.ancAgree, preData, setPreData)}</div>
+                        <div className="bg-[#F7F9F9] p-5 rounded-xl"><p className="font-bold text-sm text-center">{t.preQ8b}</p>{renderLikert('q8b', t.ancAgree, preData, setPreData)}</div>
+                        <div className="bg-[#F7F9F9] p-5 rounded-xl"><p className="font-bold text-sm text-center">{t.preQ8c}</p>{renderLikert('q8c', t.ancAgree, preData, setPreData)}</div>
+                      </section>
+                      <div className="flex justify-center pt-4">
+                        <button onClick={() => setStep('general_intro')} disabled={Object.keys(preData).length < 10} className="px-10 py-3.5 bg-[#1D9BF0] text-white font-bold rounded-full disabled:opacity-40">{t.btnContinue}</button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* 3. GEN INTRO */}
+                {step === 'general_intro' && (
+                  <div className="w-full bg-white rounded-2xl shadow-sm border border-[#EFF3F4] p-8 md:p-12 animate-fade-in text-center space-y-8">
+                    <p className="text-[#0F1419] text-[15px] leading-relaxed whitespace-pre-line text-left mx-auto max-w-xl">{t.genIntro}</p>
+                    <button onClick={() => setStep('agent_intro')} className="px-10 py-3 bg-[#0F1419] text-white font-bold rounded-full">{t.btnContinue}</button>
+                  </div>
+                )}
+
+                {/* 4. AGENT INTRO */}
+                {step === 'agent_intro' && (
+                  <div className="w-full bg-white rounded-2xl shadow-sm border border-[#EFF3F4] p-8 md:p-12 animate-fade-in space-y-6">
+                    <div className="text-center font-bold text-xl mb-8">{lang === 'en' ? 'AI Fact-Checker Profile' : 'AI 事实核查员简介'}</div>
+                    <div className="max-w-md mx-auto border rounded-2xl p-6 bg-[#F7F9F9] shadow-inner space-y-4">
+                      <div className="flex items-center gap-4">
+                        <div className="w-14 h-14 rounded-full bg-gradient-to-br from-[#FFB74D] to-[#F57C00] text-white flex items-center justify-center font-black text-2xl shadow-md">{currAgent.icon}</div>
+                        <div>
+                          <div className="font-black text-lg">{lang === 'en' ? currAgent.name_en : currAgent.name_zh}</div>
+                          <div className="text-xs text-[#536471] font-bold">{lang === 'en' ? currAgent.desc_en : currAgent.desc_zh}</div>
+                        </div>
+                      </div>
+                      <div className="text-sm leading-relaxed text-[#0F1419]">{lang === 'en' ? currAgent.intro_en : currAgent.intro_zh}</div>
+                    </div>
+                    <div className="text-center font-bold text-[#1D9BF0]">{lang === 'en' ? 'For the following five posts, you will interact with this AI fact-checker.' : '接下来的5条信息将由这位AI事实核查员进行核查。'}</div>
+                    <div className="flex justify-center pt-4"><button onClick={() => setStep('agent_check')} className="px-10 py-3 bg-[#0F1419] text-white font-bold rounded-full">{t.btnContinue}</button></div>
+                  </div>
+                )}
+
+                {/* 4.5 AGENT CHECK */}
+                {step === 'agent_check' && (
+                  <div className="w-full bg-white rounded-2xl shadow-sm border border-[#EFF3F4] p-8 md:p-12 animate-fade-in text-center space-y-6">
+                    <h2 className="text-xl font-bold">{lang === 'en' ? 'For the following five posts, which AI fact-checker will you interact with?' : '接下来的5条信息中，您将与哪一类AI事实核查员互动？'}</h2>
+                    {agentCheckFailed && <p className="text-[#F4212E] text-sm font-bold animate-pulse">{lang === 'en' ? 'Incorrect. Please review the profile carefully.' : '选择错误，请重新查看简介。'}</p>}
+                    <div className="max-w-sm mx-auto flex flex-col gap-3">
+                      {(lang === 'en' ? currAgent.options_en : currAgent.options_zh).map((opt, i) => (
+                        <button key={i} onClick={() => {
+                          if(i === currAgent.correctOption) {
+                            setAgentCheckFailed(false);
+                            setStep('post_eval');
+                          } else {
+                            setAgentCheckFailed(true);
+                            setTimeout(() => { setAgentCheckFailed(false); setStep('agent_intro'); }, 1500);
+                          }
+                        }} className="p-4 border rounded-xl font-bold text-sm hover:bg-[#F7F9F9] transition-all">{opt}</button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* 5. POST EVALUATION */}
+                {step === 'post_eval' && (
+                  <div className="w-full flex flex-col w-full max-w-2xl mx-auto space-y-6 animate-fade-in">
+                    
+                    {/* Post Content */}
+                    {(postStage === 0 || postStage === 3) && (
+                      <div className="bg-white border rounded-2xl p-6 shadow-sm">
+                        <div className="flex items-center gap-3 mb-3">
+                          <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm ${lang==='en'?'bg-slate-100':'bg-slate-100'}`}>👤</div>
+                          <div><div className="font-bold text-sm">Anonymous User</div></div>
+                        </div>
+                        <p className="text-[16px] leading-relaxed">{lang === 'en' ? currPost.en : currPost.zh}</p>
+                      </div>
+                    )}
+
+                    {/* Stage 0: Q1 & Q2 */}
+                    {postStage === 0 && (
+                      <div className="bg-white border rounded-2xl p-6 shadow-sm space-y-8 animate-fade-in">
+                        <div className="text-center"><p className="font-bold mb-4">{t.q1Text}</p>{renderLikert('q1', t.q1Anchors, currentEval, setCurrentEval)}</div>
+                        <div className="text-center"><p className="font-bold mb-4">{t.q2Text}</p>{renderLikert('q2', t.q2Anchors, currentEval, setCurrentEval)}</div>
+                        <div className="flex justify-center pt-2">
+                          <button onClick={() => { setPostStage(1); setTimeout(() => setPostStage(2), 2000); }} disabled={!currentEval.q1 || !currentEval.q2} className="px-8 py-3 bg-[#1D9BF0] text-white font-bold rounded-full shadow-md disabled:opacity-40">{t.btnCheck}</button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Stage 1: Checking Animation */}
+                    {postStage === 1 && (
+                      <div className="bg-white border rounded-2xl p-12 shadow-sm flex flex-col items-center justify-center space-y-6 animate-fade-in min-h-[300px]">
+                        <IconLoader />
+                        <div className="text-center uppercase font-black text-lg text-[#536471] tracking-widest">{lang === 'en' ? currAgent.name_en : currAgent.name_zh}<br/><span className="text-sm font-medium normal-case mt-2 block">{t.checking}</span></div>
+                      </div>
+                    )}
+
+                    {/* Stage 2: Check Complete Card */}
+                    {postStage === 2 && (
+                      <div className="bg-white border rounded-2xl p-12 shadow-sm flex flex-col items-center justify-center space-y-8 animate-fade-in min-h-[300px]">
+                        <div className="text-[#00BA7C]"><IconCheckCircle /></div>
+                        <div className="text-center space-y-2">
+                          <h2 className="font-black text-xl text-[#0F1419]">{t.checkComplete}</h2>
+                          <p className="text-[#536471] text-sm">{t.providedBy}</p>
+                          <div className="bg-[#FFB74D]/10 text-[#F57C00] px-4 py-2 rounded-lg font-bold inline-block mt-2">
+                            {lang === 'en' ? currAgent.name_en : currAgent.name_zh}<br/>
+                            <span className="text-xs font-medium">{lang === 'en' ? currAgent.desc_en : currAgent.desc_zh}</span>
+                          </div>
+                        </div>
+                        <button onClick={() => setPostStage(3)} className="px-8 py-3 bg-[#0F1419] text-white font-bold rounded-full">{t.btnViewCheck}</button>
+                      </div>
+                    )}
+
+                    {/* Stage 3: AI Response & Q3-Q5 */}
+                    {postStage === 3 && (
+                      <div className="space-y-6 animate-fade-in pb-12">
+                        {/* AI Banner */}
+                        <div className="shadow-sm rounded-2xl overflow-hidden border">
+                          <div className="bg-gradient-to-r from-[#FFB74D] to-[#F57C00] p-4 text-white flex items-center gap-4">
+                            <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center shadow-inner">{currAgent.icon}</div>
+                            <div>
+                              <div className="font-black text-lg">{lang === 'en' ? currAgent.name_en : currAgent.name_zh}</div>
+                              <div className="text-xs font-bold opacity-90">{lang === 'en' ? currAgent.desc_en : currAgent.desc_zh}</div>
+                            </div>
+                          </div>
+                          <div className="bg-[#F7F9F9] p-5 text-[15px] leading-relaxed text-[#0F1419]">{lang === 'en' ? currPost.check_en : currPost.check_zh}</div>
+                        </div>
+
+                        <div className="bg-white border rounded-2xl p-6 shadow-sm space-y-8">
+                          <div className="text-center"><p className="font-bold mb-4">{t.q3Text}</p>{renderLikert('q3', t.q3Anchors, currentEval, setCurrentEval)}</div>
+                          <div className="text-center"><p className="font-bold mb-4">{t.q4Text}</p>{renderLikert('q4', t.q4Anchors, currentEval, setCurrentEval)}</div>
+                          <div className="text-center"><p className="font-bold mb-4">{t.q5Text}</p>{renderLikert('q5', t.q5Anchors, currentEval, setCurrentEval)}</div>
+                          
+                          <div className="flex justify-end pt-4 border-t">
+                            <button onClick={() => {
+                              // Save current post data
+                              const newEvalData = [...evalData, {
+                                blockId: currBlock.blockId, agentId: currAgent.id, postId: currPost.id, postOrder: currentPostIdx + 1, ...currentEval
+                              }];
+                              setEvalData(newEvalData);
+                              
+                              if (currentPostIdx < 4) {
+                                setCurrentPostIdx(prev => prev + 1);
+                                setPostStage(0);
+                                setCurrentEval({ q1: null, q2: null, q3: null, q4: null, q5: null });
+                              } else {
+                                setStep('block_survey');
+                              }
+                            }} disabled={!currentEval.q3 || !currentEval.q4 || !currentEval.q5} className="px-8 py-3 bg-[#1D9BF0] text-white font-bold rounded-full disabled:opacity-40">{t.next}</button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* 6. BLOCK SURVEY */}
+                {step === 'block_survey' && (
+                  <div className="w-full bg-white rounded-2xl shadow-sm border p-8 md:p-12 animate-fade-in space-y-10 mb-12">
+                    <div className="text-center space-y-8">
+                      <p className="font-bold text-lg">{t.bq1Text}</p>
+                      <div className="bg-[#F7F9F9] p-4 rounded-xl">{renderLikert('q1a', t.bq_anchors1, currentBlockSurvey, setCurrentBlockSurvey)}</div>
+                      <div className="bg-[#F7F9F9] p-4 rounded-xl">{renderLikert('q1b', t.bq_anchors2, currentBlockSurvey, setCurrentBlockSurvey)}</div>
+                      <div className="bg-[#F7F9F9] p-4 rounded-xl">{renderLikert('q1c', t.bq_anchors3, currentBlockSurvey, setCurrentBlockSurvey)}</div>
+                    </div>
+                    <div className="text-center space-y-4 pt-6 border-t"><p className="font-bold text-lg">{t.bq2Text}</p>{renderLikert('q2', t.bq2Anchors, currentBlockSurvey, setCurrentBlockSurvey)}</div>
+                    <div className="text-center space-y-4 pt-6 border-t"><p className="font-bold text-lg">{t.bq3Text}</p>{renderLikert('q3', t.bq3Anchors, currentBlockSurvey, setCurrentBlockSurvey)}</div>
+                    
+                    <div className="flex justify-center pt-8">
+                      <button onClick={() => {
+                        setBlockSurveyData([...blockSurveyData, { blockId: currBlock.blockId, ...currentBlockSurvey }]);
+                        if(currentBlockIdx < 2) {
+                          setCurrentBlockIdx(prev => prev + 1);
+                          setCurrentPostIdx(0);
+                          setPostStage(0);
+                          setCurrentEval({ q1: null, q2: null, q3: null, q4: null, q5: null });
+                          setCurrentBlockSurvey({ q1a: null, q1b: null, q1c: null, q2: null, q3: null });
+                          setStep('transition');
+                        } else {
+                          setStep('final_survey');
+                        }
+                      }} disabled={!currentBlockSurvey.q1a || !currentBlockSurvey.q1b || !currentBlockSurvey.q1c || !currentBlockSurvey.q2 || !currentBlockSurvey.q3} className="px-10 py-3 bg-[#0F1419] text-white font-bold rounded-full disabled:opacity-40">{t.btnContinue}</button>
+                    </div>
+                  </div>
+                )}
+
+                {/* 7. TRANSITION */}
+                {step === 'transition' && (
+                  <div className="w-full bg-white rounded-2xl shadow-sm border p-12 text-center animate-fade-in space-y-8">
+                    <h2 className="text-2xl font-black text-[#1D9BF0]">{t.transitionTxt}</h2>
+                    <button onClick={() => setStep('agent_intro')} className="px-8 py-3 bg-[#0F1419] text-white font-bold rounded-full">{t.btnContinue}</button>
+                  </div>
+                )}
+
+                {/* 8. FINAL SURVEY */}
+                {step === 'final_survey' && (
+                  <div className="w-full bg-white rounded-2xl shadow-sm border overflow-hidden animate-fade-in mb-12">
+                    <div className="bg-[#0F1419] p-6 text-white text-center space-y-2">
+                      <h2 className="text-xl font-black">{t.finalTitle}</h2>
+                      <p className="text-sm opacity-80">{t.finalDesc}</p>
+                    </div>
+                    <div className="p-8 space-y-8">
+                      <div className="bg-[#F7F9F9] p-5 rounded-xl"><p className="font-bold text-center">{t.fq1Text}</p>{renderLikert('q1', t.fq1Anchors, finalData, setFinalData)}</div>
+                      <div className="bg-[#F7F9F9] p-5 rounded-xl"><p className="font-bold text-center">{t.fq2Text}</p>{renderLikert('q2', t.fq2Anchors, finalData, setFinalData)}</div>
+                      <div className="bg-[#F7F9F9] p-5 rounded-xl"><p className="font-bold">{t.fq3Text}</p>{renderMulti('q3', t.fq3Opts, finalData, setFinalData)}</div>
+                      <div className="bg-[#F7F9F9] p-5 rounded-xl"><p className="font-bold text-center">{t.fq4Text}</p>{renderLikert('q4', t.fq4Anchors, finalData, setFinalData)}</div>
+                      
+                      <div className="flex justify-center pt-6">
+                        <button onClick={submitAllData} disabled={!finalData.q1 || !finalData.q2 || !finalData.q3.length || !finalData.q4} className="px-10 py-3.5 bg-[#1D9BF0] text-white font-bold rounded-full disabled:opacity-40">{t.btnSubmit}</button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* 9. COMPLETED */}
+                {step === 'completed' && (
+                  <div className="w-full bg-white rounded-2xl shadow-sm border p-12 text-center animate-fade-in space-y-6">
+                    <div className="text-[#00BA7C] flex justify-center"><IconCheckCircle /></div>
+                    <h2 className="text-2xl font-black">{t.completedText}</h2>
+                  </div>
+                )}
+
+              </main>
+            </div>
+          );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
