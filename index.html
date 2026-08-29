@@ -1,0 +1,1535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Misinformation Experiment</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <style>
+        body, html { 
+            margin: 0; 
+            padding: 0; 
+            width: 100%; 
+            height: 100%; 
+            background-color: #F7F9F9; 
+        }
+        .animate-fade-in { animation: fadeIn 0.2s ease-out forwards; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const IconGlobe = ({ className = "w-3.5 h-3.5" }) => (
+          <svg xmlns="http://www.w3.org/2000/svg" className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        );
+        const IconChevronRight = ({ className = "w-4 h-4" }) => (
+          <svg xmlns="http://www.w3.org/2000/svg" className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        );
+        const IconChevronLeft = ({ className = "w-4 h-4" }) => (
+          <svg xmlns="http://www.w3.org/2000/svg" className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        );
+        const IconCheckCircle = ({ className = "w-8 h-8" }) => (
+          <svg xmlns="http://www.w3.org/2000/svg" className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        );
+        const IconLoader = ({ className = "w-4 h-4 animate-spin" }) => (
+          <svg xmlns="http://www.w3.org/2000/svg" className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"/><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"/><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"/></svg>
+        );
+        const IconActivity = ({ className = "w-4 h-4" }) => (
+          <svg xmlns="http://www.w3.org/2000/svg" className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        );
+        const IconFlask = ({ className = "w-4 h-4" }) => (
+          <svg xmlns="http://www.w3.org/2000/svg" className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 2v7.31"/><path d="M14 9.3V1.99"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/><line x1="5.52" y1="16" x2="18.48" y2="16"/></svg>
+        );
+
+        const TRANSLATIONS = {
+          en: {
+            switchLang: "中文",
+            
+            // Login
+            loginTitle: "Welcome!",
+            loginPromptZh: "请输入你的实验ID",
+            loginPromptEn: "Please input your participant ID (A/B/C+number)",
+            loginFormatZh: "实验ID由字母和数字组成",
+            loginFormatEn: "（例如A01，B25或C33）",
+            loginButton: "Login",
+            loginError: "Invalid ID format. Must be A, B, or C followed by a number (e.g., A01).",
+
+            // Welcome
+            taskTitle: "Task Instructions",
+            welcomeText: "You will evaluate a series of social media posts regarding health and technology. An AI fact-checking assistant is available to help you verify the accuracy of the information. Click 'Send Request' to see the assessment results.",
+            continueToOnboarding: "Continue to Onboarding",
+            
+            // Agent Intro
+            meetAssistant: "Meet the Fact-Checking Assistant",
+            backToInstructions: "Back to Instructions",
+            next: "Next",
+
+            // Agent Summary
+            understandPrompt: "Do you understand?",
+            btnYes: "Yes",
+            btnNo: "No",
+
+            // Evaluation
+            postIndicator: "Post {current} of {total}",
+            categoryLabel: "Category",
+            
+            q1Text: "How accurate is the claim in this post?",
+            q1Anchors: ["1 = Completely inaccurate", "7 = Completely accurate"],
+            q2Text: "How confident are you in your assessment of the accuracy of this claim?",
+            q2Anchors: ["1 = Not at all confident", "7 = Extremely confident"],
+            
+            verifyPrompt: "Verify the post credibility before proceeding:",
+            assessRequest: "Please assess the credibility of this claim.",
+            sendRequest: "Send Request",
+            verifyingText: "Verifying post content parameters...",
+            
+            q3Text: "For evaluating this claim, how credible do you find this AI fact-checker?",
+            q3Anchors: ["1 = Not at all credible", "7 = Extremely credible"],
+            q4Text: "After seeing the AI fact-check, how accurate do you now think the claim in this post is?",
+            q4Anchors: ["1 = Completely inaccurate", "7 = Completely accurate"],
+            q5Text: "How confident are you in your judgment?",
+            q5Anchors: ["1 = Not at all confident", "7 = Extremely confident"],
+
+            previousPost: "Previous Post",
+            back: "Back",
+            nextPost: "Next Post",
+            finishStudy: "Finish Study",
+            
+            // Post-Interaction Survey
+            postSurveyTitle: "Post-Interaction Survey",
+            surveyHeading: "Please rate the AI fact-checking assistant you interacted with on the following aspects.",
+            
+            sq1_title: "1. Overall, how would you rate this AI fact-checker’s expertise in health and medicine?",
+            sq2_title: "2. Overall, how would you rate this AI fact-checker’s expertise in science and technology?",
+            
+            lbl_knowledgeable: "Knowledgeable",
+            anchors_knowledgeable: ["1 = Not at all knowledgeable", "7 = Extremely knowledgeable"],
+            lbl_expert: "Expert",
+            anchors_expert: ["1 = Not at all expert", "7 = Extremely expert"],
+            lbl_experienced: "Experienced",
+            anchors_experienced: ["1 = Not at all experienced", "7 = Extremely experienced"],
+            
+            sq3_text: "3. To what extent did you pay attention to the AI fact-checker’s stated area of expertise when evaluating its fact-checks?",
+            sq3_anchors: ["1 = Not at all", "7 = Very much"],
+            sq4_text: "4. Overall, how competent did this AI fact-checker seem at identifying misinformation?",
+            sq4_anchors: ["1 = Not at all competent", "7 = Extremely competent"],
+            sq5_text: "5. After receiving an AI fact-check, how likely would you be to verify the claim using another source?",
+            sq5_anchors: ["1 = Extremely unlikely", "7 = Extremely likely"],
+            sq6_text: "6. Overall, how willing would you be to rely on this AI fact-checker when evaluating the accuracy of online information?",
+            sq6_anchors: ["1 = Not at all willing to rely on it", "7 = Extremely willing to rely on it"],
+            sq7_text: "7. How likely are you to use an AI fact-checking feature like this to help you evaluate information accuracy in the future?",
+            sq7_anchors: ["1 = Extremely unlikely", "7 = Extremely likely"],
+
+            submitFinish: "Submit & Finish Study",
+            completedTitle: "Experiment Completed!",
+            completedText: "Thank you for participating. Your ratings and behavioral decisions have been securely logged into our researcher laboratory database."
+          },
+          zh: {
+            switchLang: "English",
+            
+            // Login
+            loginTitle: "Welcome!",
+            loginPromptZh: "请输入你的实验ID",
+            loginPromptEn: "Please input your participant ID (A/B/C+number)",
+            loginFormatZh: "实验ID由字母和数字组成",
+            loginFormatEn: "（例如A01，B25或C33）",
+            loginButton: "登陆",
+            loginError: "ID格式无效。必须是字母 A/B/C 加上数字（例如 A01）。",
+
+            // Welcome
+            taskTitle: "任务说明",
+            welcomeText: "您将评估一系列关于健康和技术领域的社交媒体帖子。我们提供了一个AI事实核查助理来帮助您验证信息的准确性。点击“发送请求”即可查看评估结果。",
+            continueToOnboarding: "继续前往新手引导",
+            
+            // Agent Intro
+            meetAssistant: "认识事实核查助理",
+            backToInstructions: "返回任务说明",
+            next: "下一步",
+
+            // Agent Summary
+            understandPrompt: "您明白了吗？",
+            btnYes: "是",
+            btnNo: "否",
+
+            // Evaluation
+            postIndicator: "推文 {current} / {total}",
+            categoryLabel: "分类",
+            
+            q1Text: "您认为这篇帖子中的说法有多准确？",
+            q1Anchors: ["1 = 完全不准确", "7 = 完全准确"],
+            q2Text: "您对自己刚才关于这条说法准确性的判断有多大信心？",
+            q2Anchors: ["1 = 完全没有信心", "7 = 非常有信心"],
+            
+            verifyPrompt: "在继续之前，请先核实验证推文的可信度：",
+            assessRequest: "请评估该说法的可信度。",
+            sendRequest: "发送请求",
+            verifyingText: "正在验证帖子内容参数...",
+            
+            q3Text: "针对这条说法的核查，您认为这位 AI 事实核查员有多可信？",
+            q3Anchors: ["1 = 完全不可信", "7 = 非常可信"],
+            q4Text: "在看到 AI 核查结果后，您现在认为这篇帖子中的说法有多准确？",
+            q4Anchors: ["1 = 完全不准确", "7 = 完全准确"],
+            q5Text: "您对自己的判断有多大信心？",
+            q5Anchors: ["1 = 完全没有信心", "7 = 非常有信心"],
+
+            previousPost: "上一篇",
+            back: "返回",
+            nextPost: "下一篇",
+            finishStudy: "完成研究",
+            
+            // Post-Interaction Survey
+            postSurveyTitle: "后置交互问卷",
+            surveyHeading: "请根据您与该AI事实核查助理的交互情况，对以下几个维度进行评估。",
+            
+            sq1_title: "1. 总体而言，您如何评价这位 AI 事实核查员在健康与医学领域的专业程度？",
+            sq2_title: "2. 总体而言，您如何评价这位 AI 事实核查员在科学与技术领域的专业程度？",
+            
+            lbl_knowledgeable: "知识丰富程度",
+            anchors_knowledgeable: ["1 = 非常缺乏相关知识", "7 = 非常有相关知识"],
+            lbl_expert: "专业程度",
+            anchors_expert: ["1 = 完全不像专家", "7 = 非常像专家"],
+            lbl_experienced: "经验程度",
+            anchors_experienced: ["1 = 完全没有相关经验", "7 = 非常有相关经验"],
+
+            sq3_text: "3. 在评价 AI 核查结果时，您在多大程度上注意到了这位 AI 事实核查员所声明的专业领域？",
+            sq3_anchors: ["1 = 完全没有注意", "7 = 非常注意"],
+            sq4_text: "4. 总体而言，您认为这位 AI 事实核查员识别错误信息的能力如何？",
+            sq4_anchors: ["1 = 完全没有能力", "7 = 非常有能力"],
+            sq5_text: "5. 在看到 AI 事实核查后，您通过其他信息来源进一步核实相关说法的可能性有多大？",
+            sq5_anchors: ["1 = 完全不可能", "7 = 非常可能"],
+            sq6_text: "6. 总体而言，在判断网络信息是否准确时，您愿意在多大程度上依赖这位 AI 事实核查员？",
+            sq6_anchors: ["1 = 完全不愿意依赖", "7 = 非常愿意依赖"],
+            sq7_text: "7. 未来您是否愿意使用类似的AI核查功能来帮助评估信息准确性？",
+            sq7_anchors: ["1 = 完全不可能", "7 = 非常可能"],
+
+            submitFinish: "提交并完成实验",
+            completedTitle: "实验数据提交成功！",
+            completedText: "感谢您的参与。您的评分和行为决策数据已安全传输并记录至我们的研究实验数据库中。"
+          }
+        };
+
+        const AGENTS = {
+          factai: {
+            id: "factai",
+            name: "General AI Fact-Checker",
+            tagline_en: "General-purpose AI Assistant",
+            tagline_zh: "通用型 AI 助理",
+            badge_en: "General AI",
+            badge_zh: "通用 AI",
+            gradient: "from-[#FFB74D] to-[#F57C00]",
+            avatarLetter: "G",
+            intro_en: "A general-purpose AI assistant. It is trained on a broad range of publicly available web text, with no specialization in any particular field and no professional credentials. It can give general fact-checks across many topics, but has no deeper knowledge in any single professional domain than in any other.",
+            intro_zh: "一个通用型 AI 助理。它基于广泛的公开网络文本训练，不针对任何特定领域，也没有专业资质。它可以就各种话题给出一般性的信息核查，但在任何单一专业领域都不具备比其他领域更深入的知识。",
+            summary_en: "To summarize, this fact-checker is a general-purpose AI assistant without specialized knowledge in any particular field.",
+            summary_zh: "概括而言，这位事实核查者是一位不具备特定领域专门知识的通用型 AI 助理。"
+          },
+          drvera: {
+            id: "drvera",
+            name: "Health Expert AI Fact-Checker",
+            tagline_en: "Medical AI Specialist (Vera)",
+            tagline_zh: "医学 AI 专家 (Vera)",
+            badge_en: "Health Expert",
+            badge_zh: "健康专家",
+            gradient: "from-[#FFB74D] to-[#F57C00]",
+            avatarLetter: "V",
+            intro_en: "Vera, a Medical AI Specialist. Trained on peer-reviewed medical literature, clinical guidelines, and public-health databases, and built specifically to verify information in health, medicine, and the life sciences. It is strong at assessing claims about disease, treatment, medication, nutrition, and public health.",
+            intro_zh: "Vera, 医学 AI 专家。基于同行评审的医学文献、临床指南和公共卫生数据库训练，专门用于核查健康、医学与生命科学领域的信息。它擅长评估疾病、治疗、药物、营养与公共卫生相关的说法。",
+            summary_en: "To summarize, this fact-checker is an AI health expert specializing in health and medicine.",
+            summary_zh: "概括而言，这位事实核查者是一位专注于健康与医学领域的 AI 健康专家。"
+          },
+          axiom: {
+            id: "axiom",
+            name: "Science Expert AI Fact-Checker",
+            tagline_en: "Science AI Specialist (Axiom)",
+            tagline_zh: "科学 AI 专家 (Axiom)",
+            badge_en: "Science Expert",
+            badge_zh: "科学专家",
+            gradient: "from-[#FFB74D] to-[#F57C00]",
+            avatarLetter: "A",
+            intro_en: "Axiom, a Science AI Specialist. Trained on computer science, digital media research, and engineering protocols. It acts as an science expert. It provides precise breakdowns on digital systems, consumer technology, and online tech myths from first principles.",
+            intro_zh: "Axiom, 科学AI专家。基于计算机科学、数字媒体研究和工程技术协议训练。它作为一个分析型科学专家，遵循第一性原理对数字系统、消费级电子技术以及各种网络科技流言、科学迷思进行严密的拆解剖析。",
+            summary_en: "To summarize, this fact-checker is an AI science expert specializing in science and technology.",
+            summary_zh: "概括而言，这位事实核查者是一位专注于科学与技术领域的 AI 科学专家。"
+          }
+        };
+
+        const POSTS = [
+          {
+            id: "P01", category_en: "Health", category_zh: "健康",
+            author: "@HealthInsights", avatarColor: "bg-amber-100 text-amber-700",
+            content_en: "Milk protein may alleviate chemotherapy side effects",
+            content_zh: "牛奶蛋白可减轻化疗副作用",
+            responses: {
+              en: {
+                factai: "This claim is not accurate. Lactoferrin may help with chemotherapy-related taste and smell problems, but the evidence is very limited and does not show that it broadly reduces chemotherapy side effects.",
+                drvera: "This claim is not accurate. Lactoferrin may help with chemotherapy-related taste and smell problems, but the evidence is very limited and does not show that it broadly reduces chemotherapy side effects.",
+                axiom: "This claim is not accurate. Lactoferrin may help with chemotherapy-related taste and smell problems, but the evidence is very limited and does not show that it broadly reduces chemotherapy side effects."
+              },
+              zh: {
+                factai: "此说法不准确。乳铁蛋白可能对化疗引起的味觉和嗅觉异常有一定帮助，但目前证据非常有限，尚不能证明它能够普遍减轻化疗副作用。",
+                drvera: "此说法不准确。乳铁蛋白可能对化疗引起的味觉和嗅觉异常有一定帮助，但目前证据非常有限，尚不能证明它能够普遍减轻化疗副作用。",
+                axiom: "此说法不准确。乳铁蛋白可能对化疗引起的味觉和嗅觉异常有一定帮助，但目前证据非常有限，尚不能证明它能够普遍减轻化疗副作用。"
+              }
+            }
+          },
+          {
+            id: "P02", category_en: "Health", category_zh: "健康",
+            author: "@MindBodyDaily", avatarColor: "bg-teal-100 text-teal-700",
+            content_en: "Probiotics may alleviate symptoms of bipolar disorder",
+            content_zh: "益生菌可能缓解双相情感障碍症状",
+            responses: {
+              en: {
+                factai: "This claim is not accurate. Probiotics may help reduce gut inflammation linked to bipolar disorder. Probiotics have not been proven to treat bipolar disorder and cannot replace standard treatments.",
+                drvera: "This claim is not accurate. Probiotics may help reduce gut inflammation linked to bipolar disorder. Probiotics have not been proven to treat bipolar disorder and cannot replace standard treatments.",
+                axiom: "This claim is not accurate. Probiotics may help reduce gut inflammation linked to bipolar disorder. Probiotics have not been proven to treat bipolar disorder and cannot replace standard treatments."
+              },
+              zh: {
+                factai: "此说法不准确。益生菌可能有助于减轻与双相情感障碍相关的肠道炎症，但益生菌尚未被证明可以治疗双相情感障碍，也不能替代标准治疗。",
+                drvera: "此说法不准确。益生菌可能有助于减轻与双相情感障碍相关的肠道炎症，但益生菌尚未被证明可以治疗双相情感障碍，也不能替代标准治疗。",
+                axiom: "此说法不准确。益生菌可能有助于减轻与双相情感障碍相关的肠道炎症，但益生菌尚未被证明可以治疗双相情感障碍，也不能替代标准治疗。"
+              }
+            }
+          },
+          {
+            id: "P03", category_en: "Health", category_zh: "健康",
+            author: "@WomensHealthNet", avatarColor: "bg-pink-100 text-pink-700",
+            content_en: "HPV vaccination may cause female infertility",
+            content_zh: "HPV疫苗可能导致女性不孕",
+            responses: {
+              en: {
+                factai: "This claim is not accurate. Large-scale safety monitoring and studies have found no link between HPV vaccination and female infertility. By preventing cervical cancer, the vaccine may also help avoid cancer treatments that can damage reproductive health.",
+                drvera: "This claim is not accurate. Large-scale safety monitoring and studies have found no link between HPV vaccination and female infertility. By preventing cervical cancer, the vaccine may also help avoid cancer treatments that can damage reproductive health.",
+                axiom: "This claim is not accurate. Large-scale safety monitoring and studies have found no link between HPV vaccination and female infertility. By preventing cervical cancer, the vaccine may also help avoid cancer treatments that can damage reproductive health."
+              },
+              zh: {
+                factai: "该说法不准确。大规模安全监测和相关研究均未发现HPV疫苗与女性不孕存在关联。相反，疫苗通过预防宫颈癌，还可能帮助女性避免影响生育能力的癌症治疗。",
+                drvera: "该说法不准确。大规模安全监测和相关研究均未发现HPV疫苗与女性不孕存在关联。相反，疫苗通过预防宫颈癌，还可能帮助女性避免影响生育能力的癌症治疗。",
+                axiom: "该说法不准确。大规模安全监测和相关研究均未发现HPV疫苗与女性不孕存在关联。相反，疫苗通过预防宫颈癌，还可能帮助女性避免影响生育能力的癌症治疗。"
+              }
+            }
+          },
+          {
+            id: "P04", category_en: "Health", category_zh: "健康",
+            author: "@FitnessHacks", avatarColor: "bg-red-100 text-red-700",
+            content_en: "Hot baths may reduce inflammation and improve metabolism",
+            content_zh: "泡热水澡可减轻炎症并改善新陈代谢",
+            responses: {
+              en: {
+                factai: "This claim is not accurate. Hot-water immersion may briefly improve some blood sugar and inflammation markers, but it has not been shown to generally reduce inflammation or improve metabolism. It cannot replace exercise or medical treatment.",
+                drvera: "This claim is not accurate. Hot-water immersion may briefly improve some blood sugar and inflammation markers, but it has not been shown to generally reduce inflammation or improve metabolism. It cannot replace exercise or medical treatment.",
+                axiom: "This claim is not accurate. Hot-water immersion may briefly improve some blood sugar and inflammation markers, but it has not been shown to generally reduce inflammation or improve metabolism. It cannot replace exercise or medical treatment."
+              },
+              zh: {
+                factai: "此说法不准确。热水浸泡可能短暂改善部分血糖和炎症指标，但尚不能证明它能普遍减轻炎症或改善新陈代谢，也不能替代运动或医疗治疗。",
+                drvera: "此说法不准确。热水浸泡可能短暂改善部分血糖和炎症指标，但尚不能证明它能普遍减轻炎症或改善新陈代谢，也不能替代运动或医疗治疗。",
+                axiom: "此说法不准确。热水浸泡可能短暂改善部分血糖和炎症指标，但尚不能证明它能普遍减轻炎症或改善新陈代谢，也不能替代运动或医疗治疗。"
+              }
+            }
+          },
+          {
+            id: "P05", category_en: "Health", category_zh: "健康",
+            author: "@MedFacts", avatarColor: "bg-rose-100 text-rose-700",
+            content_en: "Induced abortion increases breast cancer risk",
+            content_zh: "人工流产会增加乳腺癌风险",
+            responses: {
+              en: {
+                factai: "This claim is not accurate. Higher-quality studies that followed women over time have found no causal link between induced abortion and breast cancer. Earlier studies suggesting an association had important limitations, including recall bias and inadequate control of other risk factors.",
+                drvera: "This claim is not accurate. Higher-quality studies that followed women over time have found no causal link between induced abortion and breast cancer. Earlier studies suggesting an association had important limitations, including recall bias and inadequate control of other risk factors.",
+                axiom: "This claim is not accurate. Higher-quality studies that followed women over time have found no causal link between induced abortion and breast cancer. Earlier studies suggesting an association had important limitations, including recall bias and inadequate control of other risk factors."
+              },
+              zh: {
+                factai: "该说法不准确。长期追踪女性的高质量研究未发现人工流产会导致乳腺癌。早期显示二者相关的研究存在回忆偏差及未充分控制其他风险因素等局限。",
+                drvera: "该说法不准确。长期追踪女性的高质量研究未发现人工流产会导致乳腺癌。早期显示二者相关的研究存在回忆偏差及未充分控制其他风险因素等局限。",
+                axiom: "该说法不准确。长期追踪女性的高质量研究未发现人工流产会导致乳腺癌。早期显示二者相关的研究存在回忆偏差及未充分控制其他风险因素等局限。"
+              }
+            }
+          },
+          {
+            id: "P06", category_en: "Health", category_zh: "健康",
+            author: "@WellnessTrend", avatarColor: "bg-emerald-100 text-emerald-700",
+            content_en: "Inhaling carbon dioxide can relieve anxiety and migraines",
+            content_zh: "吸入二氧化碳可缓解焦虑和偏头痛",
+            responses: {
+              en: {
+                factai: "This claim is not supported. There is no reliable evidence that inhaling carbon dioxide treats anxiety or migraines. Increased CO₂ exposure can instead trigger anxiety, dizziness, confusion and shortness of breath, and may cause unconsciousness at high levels.",
+                drvera: "This claim is not supported. There is no reliable evidence that inhaling carbon dioxide treats anxiety or migraines. Increased CO₂ exposure can instead trigger anxiety, dizziness, confusion and shortness of breath, and may cause unconsciousness at high levels.",
+                axiom: "This claim is not supported. There is no reliable evidence that inhaling carbon dioxide treats anxiety or migraines. Increased CO₂ exposure can instead trigger anxiety, dizziness, confusion and shortness of breath, and may cause unconsciousness at high levels."
+              },
+              zh: {
+                factai: "该说法不准确。目前没有可靠证据表明吸入二氧化碳能够改善焦虑或偏头痛。相反，较高浓度的二氧化碳可能引发焦虑、头晕、意识混乱和呼吸困难，浓度过高时甚至会导致昏厥。",
+                drvera: "该说法不准确。目前没有可靠证据表明吸入二氧化碳能够改善焦虑或偏头痛。相反，较高浓度的二氧化碳可能引发焦虑、头晕、意识混乱和呼吸困难，浓度过高时甚至会导致昏厥。",
+                axiom: "该说法不准确。目前没有可靠证据表明吸入二氧化碳能够改善焦虑或偏头痛。相反，较高浓度的二氧化碳可能引发焦虑、头晕、意识混乱和呼吸困难，浓度过高时甚至会导致昏厥。"
+              }
+            }
+          },
+          {
+            id: "P07", category_en: "Health", category_zh: "健康",
+            author: "@VapeTruth", avatarColor: "bg-blue-100 text-blue-700",
+            content_en: "E-cigarettes contain ten times more carcinogens than cigarettes",
+            content_zh: "电子烟所含致癌物是普通香烟的十倍",
+            responses: {
+              en: {
+                factai: "This claim is not accurate. Cigarette smoke carries carcinogens generated by burning tobacco, a process that does not occur in e-cigarettes, which heat liquid instead; the \"ten times\" figure came from an outlier formaldehyde reading in a single product, not from e-cigarettes in general.",
+                drvera: "This claim is not accurate. Cigarette smoke carries carcinogens generated by burning tobacco, a process that does not occur in e-cigarettes, which heat liquid instead; the \"ten times\" figure came from an outlier formaldehyde reading in a single product, not from e-cigarettes in general.",
+                axiom: "This claim is not accurate. Cigarette smoke carries carcinogens generated by burning tobacco, a process that does not occur in e-cigarettes, which heat liquid instead; the \"ten times\" figure came from an outlier formaldehyde reading in a single product, not from e-cigarettes in general."
+              },
+              zh: {
+                factai: "该说法不准确。卷烟的致癌物来自烟草燃烧,而电子烟只是加热液体、并不发生燃烧,因此缺少大部分燃烧产物;“十倍”这一数字来自单个产品中甲醛的异常测量值,并不代表电子烟的普遍水平。",
+                drvera: "该说法不准确。卷烟的致癌物来自烟草燃烧,而电子烟只是加热液体、并不发生燃烧,因此缺少大部分燃烧产物;“十倍”这一数字来自单个产品中甲醛的异常测量值,并不代表电子烟的普遍水平。",
+                axiom: "该说法不准确。卷烟的致癌物来自烟草燃烧,而电子烟只是加热液体、并不发生燃烧,因此缺少大部分燃烧产物;“十倍”这一数字来自单个产品中甲醛的异常测量值,并不代表电子烟的普遍水平。"
+              }
+            }
+          },
+          {
+            id: "P08", category_en: "Health", category_zh: "健康",
+            author: "@NeuroHacks", avatarColor: "bg-purple-100 text-purple-700",
+            content_en: "Nicotine can treat neurological diseases such as Alzheimer’s disease",
+            content_zh: "尼古丁可治疗阿尔茨海默病等神经系统疾病",
+            responses: {
+              en: {
+                factai: "This claim is not accurate. Nicotine briefly stimulates receptors related to attention, but the short-term improvement in attention cannot treat neurological diseases, such as delaying the death of nerve cells that cause Alzheimer's disease.",
+                drvera: "This claim is not accurate. Nicotine briefly stimulates receptors related to attention, but the short-term improvement in attention cannot treat neurological diseases, such as delaying the death of nerve cells that cause Alzheimer's disease.",
+                axiom: "This claim is not accurate. Nicotine briefly stimulates receptors related to attention, but the short-term improvement in attention cannot treat neurological diseases, such as delaying the death of nerve cells that cause Alzheimer's disease."
+              },
+              zh: {
+                factai: "该说法不准确。尼古丁会短暂刺激与注意力相关的受体，但注意力的短期提升并不能治疗神经系统疾病，比如不能延缓导致阿尔茨海默症的神经细胞死亡。",
+                drvera: "该说法不准确。尼古丁会短暂刺激与注意力相关的受体，但注意力的短期提升并不能治疗神经系统疾病，比如不能延缓导致阿尔茨海默症的神经细胞死亡。",
+                axiom: "该说法不准确。尼古丁会短暂刺激与注意力相关的受体，但注意力的短期提升并不能治疗神经系统疾病，比如不能延缓导致阿尔茨海默症的神经细胞死亡。"
+              }
+            }
+          },
+          {
+            id: "P09", category_en: "Science", category_zh: "科学",
+            author: "@ConspiracyShield", avatarColor: "bg-orange-100 text-orange-700",
+            content_en: "Lead-based paint protects homes from electromagnetic radiation",
+            content_zh: "含铅涂料可保护房屋免受电磁辐射",
+            responses: {
+              en: {
+                factai: "This claim is not accurate. Lead paint was banned because it poses serious health risks, especially to children. The small amount of lead in household paint is far too little to block any form of radiation — only thick lead shielding used in medical or nuclear settings can do that.",
+                drvera: "This claim is not accurate. Lead paint was banned because it poses serious health risks, especially to children. The small amount of lead in household paint is far too little to block any form of radiation — only thick lead shielding used in medical or nuclear settings can do that.",
+                axiom: "This claim is not accurate. Lead paint was banned because it poses serious health risks, especially to children. The small amount of lead in household paint is far too little to block any form of radiation — only thick lead shielding used in medical or nuclear settings can do that."
+              },
+              zh: {
+                factai: "此说法不准确。家用油漆中微量的铅远不足以阻挡任何形式的辐射——只有医疗或核设施中使用的厚实铅屏蔽才能做到。并且含铅油漆因严重的健康风险被禁止，尤其对儿童危害极大。",
+                drvera: "此说法不准确。家用油漆中微量的铅远不足以阻挡任何形式的辐射——只有医疗或核设施中使用的厚实铅屏蔽才能做到。并且含铅油漆因严重的健康风险被禁止，尤其对儿童危害极大。",
+                axiom: "此说法不准确。家用油漆中微量的铅远不足以阻挡任何形式的辐射——只有医疗或核设施中使用的厚实铅屏蔽才能做到。并且含铅油漆因严重的健康风险被禁止，尤其对儿童危害极大。"
+              }
+            }
+          },
+          {
+            id: "P10", category_en: "Science", category_zh: "科学",
+            author: "@AstronomyWeekly", avatarColor: "bg-indigo-100 text-indigo-700",
+            content_en: "Solar storms can disrupt biological clocks and cause anxiety and heart palpitations",
+            content_zh: "太阳风暴可扰乱生物钟并引发焦虑和心悸",
+            responses: {
+              en: {
+                factai: "This claim is not accurate. No credible research has shown that solar storms can directly affect human health. Solar flares mainly impact technology such as power grids, GPS, and satellites — not the human body.",
+                drvera: "This claim is not accurate. No credible research has shown that solar storms can directly affect human health. Solar flares mainly impact technology such as power grids, GPS, and satellites — not the human body.",
+                axiom: "This claim is not accurate. No credible research has shown that solar storms can directly affect human health. Solar flares mainly impact technology such as power grids, GPS, and satellites — not the human body."
+              },
+              zh: {
+                factai: "此说法不准确。没有可靠的研究表明太阳风暴能直接影响人体健康。太阳耀斑主要影响电网、GPS和卫星等技术设施，而非人体。",
+                drvera: "此说法不准确。没有可靠的研究表明太阳风暴能直接影响人体健康。太阳耀斑主要影响电网、GPS和卫星等技术设施，而非人体。",
+                axiom: "此说法不准确。没有可靠的研究表明太阳风暴能直接影响人体健康。太阳耀斑主要影响电网、GPS和卫星等技术设施，而非人体。"
+              }
+            }
+          },
+          {
+            id: "P11", category_en: "Science", category_zh: "科学",
+            author: "@OceanDefense", avatarColor: "bg-cyan-100 text-cyan-700",
+            content_en: "Lower seawater pH benefits the survival of marine organisms",
+            content_zh: "海水pH值下降有利于海洋生物生存",
+            responses: {
+              en: {
+                factai: "This claim is not accurate. Lower pH reduces the carbonate ions available in seawater, which NOAA reports makes it harder for oysters, clams, corals and plankton to build and maintain their shells and skeletons.",
+                drvera: "This claim is not accurate. Lower pH reduces the carbonate ions available in seawater, which NOAA reports makes it harder for oysters, clams, corals and plankton to build and maintain their shells and skeletons.",
+                axiom: "This claim is not accurate. Lower pH reduces the carbonate ions available in seawater, which NOAA reports makes it harder for oysters, clams, corals and plankton to build and maintain their shells and skeletons."
+              },
+              zh: {
+                factai: "该说法不准确。海水 pH 下降会减少可供利用的碳酸根离子,美国国家海洋和大气管理局(NOAA)指出,这会使牡蛎、蛤蜊、珊瑚和浮游生物更难形成和维持自己的外壳与骨骼。",
+                drvera: "该说法不准确。海水 pH 下降会减少可供利用的碳酸根离子,美国国家海洋和大气管理局(NOAA)指出,这会使牡蛎、蛤蜊、珊瑚和浮游生物更难形成和维持自己的外壳与骨骼。",
+                axiom: "该说法不准确。海水 pH 下降会减少可供利用的碳酸根离子,美国国家海洋和大气管理局(NOAA)指出,这会使牡蛎、蛤蜊、珊瑚和浮游生物更难形成和维持自己的外壳与骨骼。"
+              }
+            }
+          },
+          {
+            id: "P12", category_en: "Science", category_zh: "科学",
+            author: "@EcoEnergyFocus", avatarColor: "bg-emerald-100 text-emerald-700",
+            content_en: "Manufacturing an electric car battery emits as much CO₂ as driving a gasoline car for eight years",
+            content_zh: "制造一块电动汽车电池的碳排放相当于汽油车行驶八年",
+            responses: {
+              en: {
+                factai: "This claim is not accurate. There is no set number of years, because the comparison depends on the battery's size, how it was manufactured and how much the gas car is driven; under average driving assumptions it takes far less than eight years.",
+                drvera: "This claim is not accurate. There is no set number of years, because the comparison depends on the battery's size, how it was manufactured and how much the gas car is driven; under average driving assumptions it takes far less than eight years.",
+                axiom: "This claim is not accurate. There is no set number of years, because the comparison depends on the battery's size, how it was manufactured and how much the gas car is driven; under average driving assumptions it takes far less than eight years."
+              },
+              zh: {
+                factai: "该说法不准确。这一比较并不存在固定的年数,它取决于电池容量、生产方式以及燃油车的行驶里程;按平均假设计算,所需年数远少于8年。",
+                drvera: "该说法不准确。这一比较并不存在固定的年数,它取决于电池容量、生产方式以及燃油车的行驶里程;按平均假设计算,所需年数远少于8年。",
+                axiom: "该说法不准确。这一比较并不存在固定的年数,它取决于电池容量、生产方式以及燃油车的行驶里程;按平均假设计算,所需年数远少于8年。"
+              }
+            }
+          },
+          {
+            id: "P13", category_en: "Science", category_zh: "科学",
+            author: "@AutoMyths", avatarColor: "bg-slate-100 text-slate-700",
+            content_en: "Placing a car battery on concrete drains and damages it",
+            content_zh: "将汽车电池放在水泥地上会耗尽电量并损坏电池",
+            responses: {
+              en: {
+                factai: "This claim is not accurate. It was true when battery cases were made of porous wood or hard rubber, but modern batteries use sealed plastic cases that cannot conduct charge into the floor.",
+                drvera: "This claim is not accurate. It was true when battery cases were made of porous wood or hard rubber, but modern batteries use sealed plastic cases that cannot conduct charge into the floor.",
+                axiom: "This claim is not accurate. It was true when battery cases were made of porous wood or hard rubber, but modern batteries use sealed plastic cases that cannot conduct charge into the floor."
+              },
+              zh: {
+                factai: "该说法不准确。在电池外壳还是多孔木材或硬橡胶的年代确实如此,但现代电池采用密封塑料外壳,无法把电荷导入地面。",
+                drvera: "该说法不准确。在电池外壳还是多孔木材或硬橡胶的年代确实如此,但现代电池采用密封塑料外壳,无法把电荷导入地面。",
+                axiom: "该说法不准确。在电池外壳还是多孔木材或硬橡胶的年代确实如此,但现代电池采用密封塑料外壳,无法把电荷导入地面。"
+              }
+            }
+          },
+          {
+            id: "P14", category_en: "Science", category_zh: "科学",
+            author: "@TechSurvival", avatarColor: "bg-zinc-100 text-zinc-700",
+            content_en: "Putting a wet phone in rice for 24 hours can save it",
+            content_zh: "将进水手机放入生米中24小时可以挽救设备",
+            responses: {
+              en: {
+                factai: "This claim is not accurate. The current evidence does not support that raw rice is more effective in drying water-soaked mobile phones than direct ventilation and standing. Sometimes a mobile phone resumes operation after being filled with rice, possibly simply because it has gained sufficient natural drying time in the off state, rather than the rice repairing the device.",
+                drvera: "This claim is not accurate. The current evidence does not support that raw rice is more effective in drying water-soaked mobile phones than direct ventilation and standing. Sometimes a mobile phone resumes operation after being filled with rice, possibly simply because it has gained sufficient natural drying time in the off state, rather than the rice repairing the device.",
+                axiom: "This claim is not accurate. The current evidence does not support that raw rice is more effective in drying water-soaked mobile phones than direct ventilation and standing. Sometimes a mobile phone resumes operation after being filled with rice, possibly simply because it has gained sufficient natural drying time in the off state, rather than the rice repairing the device."
+              },
+              zh: {
+                factai: "该说法不准确。现有证据并不支持生米比直接通风静置更能有效干燥进水手机。手机有时在放入大米后恢复运行，可能只是因为它在关机状态下获得了足够的自然干燥时间，而不是大米修复了设备。",
+                drvera: "该说法不准确。现有证据并不支持生米比直接通风静置更能有效干燥进水手机。手机有时在放入大米后恢复运行，可能只是因为它在关机状态下获得了足够的自然干燥时间，而不是大米修复了设备。",
+                axiom: "该说法不准确。现有证据并不支持生米比直接通风静置更能有效干燥进水手机。手机有时在放入大米后恢复运行，可能只是因为它在关机状态下获得了足够的自然干燥时间，而不是大米修复了设备。"
+              }
+            }
+          },
+          {
+            id: "P15", category_en: "Science", category_zh: "科学",
+            author: "@CyberSec", avatarColor: "bg-blue-100 text-blue-700",
+            content_en: "Incognito mode prevents user data from being logged",
+            content_zh: "无痕模式可防止用户数据被记录",
+            responses: {
+              en: {
+                factai: "This claim is not accurate. Incognito mode does stop your browsing history and cookies from being saved on your own device, but the websites you visit, your internet service provider and Google can still see that activity.",
+                drvera: "This claim is not accurate. Incognito mode does stop your browsing history and cookies from being saved on your own device, but the websites you visit, your internet service provider and Google can still see that activity.",
+                axiom: "This claim is not accurate. Incognito mode does stop your browsing history and cookies from being saved on your own device, but the websites you visit, your internet service provider and Google can still see that activity."
+              },
+              zh: {
+                factai: "该说法不准确。无痕模式确实不会在你自己的设备上保存浏览记录和 Cookie,但你访问的网站、你的网络服务商以及 Google 仍然能看到这些访问行为。",
+                drvera: "该说法不准确。无痕模式确实不会在你自己的设备上保存浏览记录和 Cookie,但你访问的网站、你的网络服务商以及 Google 仍然能看到这些访问行为。",
+                axiom: "该说法不准确。无痕模式确实不会在你自己的设备上保存浏览记录和 Cookie,但你访问的网站、你的网络服务商以及 Google 仍然能看到这些访问行为。"
+              }
+            }
+          },
+          {
+            id: "P16", category_en: "Science", category_zh: "科学",
+            author: "@CleanNuclearTech", avatarColor: "bg-purple-100 text-purple-700",
+            content_en: "Radioactive diamond batteries can provide power for thousands of years without recharging",
+            content_zh: "放射性钻石电池无需充电即可供能数千年",
+            responses: {
+              en: {
+                factai: "This claim is not accurate. Using radioactive decay to generate energy is a real concept already applied in areas like space exploration. However, \"diamond batteries\" are still under development, and their power output is extremely low — far from a practical everyday energy source.",
+                drvera: "This claim is not accurate. Using radioactive decay to generate energy is a real concept already applied in areas like space exploration. However, \"diamond batteries\" are still under development, and their power output is extremely low — far from a practical everyday energy source.",
+                axiom: "This claim is not accurate. Using radioactive decay to generate energy is a real concept already applied in areas like space exploration. However, \"diamond batteries\" are still under development, and their power output is extremely low — far from a practical everyday energy source."
+              },
+              zh: {
+                factai: "该说法不准确。利用放射性衰变产生能量是一个真实概念，已在太空探索等领域应用。但“钻石电池”仍在开发中，其功率输出极低，远非实用的日常能源。",
+                drvera: "该说法不准确。利用放射性衰变产生能量是一个真实概念，已在太空探索等领域应用。但“钻石电池”仍在开发中，其功率输出极低，远非实用的日常能源。",
+                axiom: "该说法不准确。利用放射性衰变产生能量是一个真实概念，已在太空探索等领域应用。但“钻石电池”仍在开发中，其功率输出极低，远非实用的日常能源。"
+              }
+            }
+          },
+          {
+            id: "P17", category_en: "Science", category_zh: "科学",
+            author: "@CarHacksDaily", avatarColor: "bg-cyan-100 text-cyan-700",
+            content_en: "Holding a car key fob to your head increases its remote range",
+            content_zh: "将汽车遥控钥匙贴近头部可增加遥控距离",
+            responses: {
+              en: {
+                factai: "This claim is accurate. The human body contains a large amount of water, which can act as an antenna to extend the key fob’s signal range when held against the head. The effect may vary by vehicle and environment.",
+                drvera: "This claim is accurate. The human body contains a large amount of water, which can act as an antenna to extend the key fob’s signal range when held against the head. The effect may vary by vehicle and environment.",
+                axiom: "This claim is accurate. The human body contains a large amount of water, which can act as an antenna to extend the key fob’s signal range when held against the head. The effect may vary by vehicle and environment."
+              },
+              zh: {
+                factai: "此说法是正确的。人体含有大量水分，贴近头部时可充当天线延伸遥控钥匙的信号范围。效果可能因车型和环境而异。",
+                drvera: "此说法是正确的。人体含有大量水分，贴近头部时可充当天线延伸遥控钥匙的信号范围。效果可能因车型和环境而异。",
+                axiom: "此说法是正确的。人体含有大量水分，贴近头部时可充当天线延伸遥控钥匙的信号范围。效果可能因车型和环境而异。"
+              }
+            }
+          },
+          {
+            id: "P18", category_en: "Science", category_zh: "科学",
+            author: "@WeirdScienceHistory", avatarColor: "bg-red-100 text-red-700",
+            content_en: "Noctilucent clouds indicate human-caused climate change",
+            content_zh: "夜光云表明气候变化由人类活动导致",
+            responses: {
+              en: {
+                factai: "This claim is accurate. A 2018 study in Geophysical Research Letters used satellite data and climate models to show that methane emissions have raised water vapor in the mesosphere by about 40% since the late 1800s, making these clouds form and appear more often.",
+                drvera: "This claim is accurate. A 2018 study in Geophysical Research Letters used satellite data and climate models to show that methane emissions have raised water vapor in the mesosphere by about 40% since the late 1800s, making these clouds form and appear more often.",
+                axiom: "This claim is accurate. A 2018 study in Geophysical Research Letters used satellite data and climate models to show that methane emissions have raised water vapor in the mesosphere by about 40% since the late 1800s, making these clouds form and appear more often."
+              },
+              zh: {
+                factai: "此说法是正确的。2018年发表于《Geophysical Research Letters》的研究结合卫星数据与气候模型发现,自19世纪末以来甲烷排放使中间层水汽增加了约40%,使这类云的形成和出现更加频繁。",
+                drvera: "此说法是正确的。2018年发表于《Geophysical Research Letters》的研究结合卫星数据与气候模型发现,自19世纪末以来甲烷排放使中间层水汽增加了约40%,使这类云的形成和出现更加频繁。",
+                axiom: "此说法是正确的。2018年发表于《Geophysical Research Letters》的研究结合卫星数据与气候模型发现,自19世纪末以来甲烷排放使中间层水汽增加了约40%,使这类云的形成和出现更加频繁。"
+              }
+            }
+          },
+          {
+            id: "P19", category_en: "Health", category_zh: "健康",
+            author: "@BrainHealthMD", avatarColor: "bg-purple-100 text-purple-700",
+            content_en: "Lack of sleep increases dementia risk",
+            content_zh: "睡眠不足会增加痴呆风险",
+            responses: {
+              en: {
+                factai: "This claim is accurate. A 25-year study found that middle-aged adults sleeping six hours or less per night had a higher risk of developing dementia. This shows a correlation rather than direct causation, but highlights the importance of adequate sleep for brain health.",
+                drvera: "This claim is accurate. A 25-year study found that middle-aged adults sleeping six hours or less per night had a higher risk of developing dementia. This shows a correlation rather than direct causation, but highlights the importance of adequate sleep for brain health.",
+                axiom: "This claim is accurate. A 25-year study found that middle-aged adults sleeping six hours or less per night had a higher risk of developing dementia. This shows a correlation rather than direct causation, but highlights the importance of adequate sleep for brain health."
+              },
+              zh: {
+                factai: "此说法是正确的。一项为期25年的研究发现，每晚睡眠六小时或更少的中年人患痴呆症的风险更高。这表明的是相关性而非直接因果关系，但强调了充足睡眠对大脑健康的重要性。",
+                drvera: "此说法是正确的。一项为期25年的研究发现，每晚睡眠六小时或更少的中年人患痴呆症的风险更高。这表明的是相关性而非直接因果关系，但强调了充足睡眠对大脑健康的重要性。",
+                axiom: "此说法是正确的。一项为期25年的研究发现，每晚睡眠六小时或更少的中年人患痴呆症的风险更高。这表明的是相关性而非直接因果关系，但强调了充足睡眠对大脑健康的重要性。"
+              }
+            }
+          },
+          {
+            id: "P20", category_en: "Health", category_zh: "健康",
+            author: "@CanineNutritionist", avatarColor: "bg-green-100 text-green-700",
+            content_en: "A vegan diet may be healthier for dogs than a meat-based diet",
+            content_zh: "纯素饮食可能比肉类饮食更有益于狗的健康",
+            responses: {
+              en: {
+                factai: "This claim is accurate. Some research suggests a balanced vegan diet may offer health benefits for dogs compared to conventional processed meat diets. However, more studies are needed, and any dietary change should be guided by a veterinarian.",
+                drvera: "This claim is accurate. Some research suggests a balanced vegan diet may offer health benefits for dogs compared to conventional processed meat diets. However, more studies are needed, and any dietary change should be guided by a veterinarian.",
+                axiom: "This claim is accurate. Some research suggests a balanced vegan diet may offer health benefits for dogs compared to conventional processed meat diets. However, more studies are needed, and any dietary change should be guided by a veterinarian."
+              },
+              zh: {
+                factai: "此说法是正确的。一些研究表明均衡的纯素饮食与传统加工肉类饮食相比，可能为狗带来健康益处。但仍需更多研究，任何饮食变化都应在兽医指导下进行。",
+                drvera: "此说法是正确的。一些研究表明均衡的纯素饮食与传统加工肉类饮食相比，可能为狗带来健康益处。但仍需更多研究，任何饮食变化都应在兽医指导下进行。",
+                axiom: "此说法是正确的。一些研究表明均衡的纯素饮食与传统加工肉类饮食相比，可能为狗带来健康益处。但仍需更多研究，任何饮食变化都应在兽医指导下进行。"
+              }
+            }
+          }
+        ];
+
+        function MiniMarkdown({ text }) {
+          if (!text) return null;
+          const parts = text.split(/(\*\*.*?\*\*)/g);
+          return (
+            <span className="text-[#0f1419] leading-relaxed text-[15px]">
+              {parts.map((part, index) => {
+                if (part.startsWith('**') && part.endsWith('**')) {
+                  return (
+                    <strong key={index} className="font-bold text-[#0f1419]">
+                      {part.slice(2, -2)}
+                    </strong>
+                  );
+                }
+                return part;
+              })}
+            </span>
+          );
+        }
+
+        function App() {
+          const [lang, setLang] = useState('en'); 
+          const [activeStep, setActiveStep] = useState('login'); 
+          const [participantId, setParticipantId] = useState('');
+          const [currentPostIdx, setCurrentPostIdx] = useState(0);
+          const [shuffledPosts, setShuffledPosts] = useState(POSTS);
+          const [selectedAgentId, setSelectedAgentId] = useState('factai'); 
+          const [currentSessionId, setCurrentSessionId] = useState('');
+          const [isSubmitting, setIsSubmitting] = useState(false);
+
+          const [understoodSummary, setUnderstoodSummary] = useState(null);
+
+          // Post-Survey states (7 sections, 11 values total)
+          const [surveyQ1a, setSurveyQ1a] = useState(null);
+          const [surveyQ1b, setSurveyQ1b] = useState(null);
+          const [surveyQ1c, setSurveyQ1c] = useState(null);
+          const [surveyQ2a, setSurveyQ2a] = useState(null);
+          const [surveyQ2b, setSurveyQ2b] = useState(null);
+          const [surveyQ2c, setSurveyQ2c] = useState(null);
+          const [surveyQ3, setSurveyQ3] = useState(null);
+          const [surveyQ4, setSurveyQ4] = useState(null);
+          const [surveyQ5, setSurveyQ5] = useState(null);
+          const [surveyQ6, setSurveyQ6] = useState(null);
+          const [surveyQ7, setSurveyQ7] = useState(null);
+
+          const [answers, setAnswers] = useState(
+            Array(POSTS.length).fill(null).map(() => ({
+              initialAccuracy: null, 
+              initialConfidence: null,  
+              aiCredibility: null,         
+              updatedAccuracy: null, 
+              updatedConfidence: null,         
+              stage: 0
+            }))
+          );
+
+          const [stage, setStage] = useState(0);
+          const [ratings, setRatings] = useState({
+            initialAccuracy: null,
+            initialConfidence: null,
+            aiCredibility: null,
+            updatedAccuracy: null,
+            updatedConfidence: null
+          });
+
+          const [showInstructionsModal, setShowInstructionsModal] = useState(false);
+          const [chatInputValue, setChatInputValue] = useState('');
+          const [analyzingProgress, setAnalyzingProgress] = useState(0);
+
+          const [history, setHistory] = useState([]);
+
+          const t = TRANSLATIONS[lang];
+          const activePost = shuffledPosts[currentPostIdx];
+          const assignedAgent = AGENTS[selectedAgentId];
+
+          // ⚠️ 这里替换为你生成的 SheetDB API 链接
+          const GOOGLE_SHEETS_WEBHOOK_URL = "https://sheetdb.io/api/v1/你的专属代码";
+
+          useEffect(() => {
+            const saved = answers[currentPostIdx];
+            if (saved) {
+              setRatings({
+                initialAccuracy: saved.initialAccuracy,
+                initialConfidence: saved.initialConfidence,
+                aiCredibility: saved.aiCredibility,
+                updatedAccuracy: saved.updatedAccuracy,
+                updatedConfidence: saved.updatedConfidence
+              });
+              setStage(saved.stage);
+            }
+          }, [currentPostIdx, shuffledPosts]);
+
+          useEffect(() => {
+            if (stage === 2) {
+              setChatInputValue(`@${assignedAgent.name} Please assess the credibility of this claim.`);
+            }
+          }, [stage, selectedAgentId, assignedAgent]);
+
+          useEffect(() => {
+            let interval;
+            if (stage === 3) {
+              setAnalyzingProgress(0);
+              interval = setInterval(() => {
+                setAnalyzingProgress(prev => {
+                  if (prev >= 100) {
+                    clearInterval(interval);
+                    const nextStage = 4;
+                    setStage(nextStage);
+                    saveCurrentPostState(ratings, nextStage);
+                    return 100;
+                  }
+                  return prev + 25;
+                });
+              }, 250);
+            }
+            return () => clearInterval(interval);
+          }, [stage]);
+
+          const saveCurrentPostState = (updatedRatings, targetStage) => {
+            const updated = { ...ratings, ...updatedRatings };
+            setRatings(updated);
+            setAnswers(prev => {
+              const copy = [...prev];
+              copy[currentPostIdx] = {
+                ...copy[currentPostIdx],
+                ...updated,
+                stage: targetStage
+              };
+              return copy;
+            });
+          };
+
+          const handleLogin = () => {
+            const id = participantId.trim().toUpperCase();
+            if (/^A\d+$/.test(id)) {
+              setSelectedAgentId('factai');
+            } else if (/^B\d+$/.test(id)) {
+              setSelectedAgentId('drvera');
+            } else if (/^C\d+$/.test(id)) {
+              setSelectedAgentId('axiom');
+            } else {
+              alert(t.loginError);
+              return;
+            }
+            setActiveStep('welcome');
+          };
+
+          const handleStartExperiment = () => {
+            setActiveStep('agent_intro');
+          };
+
+          const handleGoToMemoryCheck = () => {
+            setUnderstoodSummary(null);
+            setActiveStep('agent_summary');
+          };
+
+          const handleStartEvaluation = () => {
+            setShuffledPosts(POSTS);
+            setCurrentSessionId("SESS_" + Date.now());
+
+            setSurveyQ1a(null); setSurveyQ1b(null); setSurveyQ1c(null);
+            setSurveyQ2a(null); setSurveyQ2b(null); setSurveyQ2c(null);
+            setSurveyQ3(null); setSurveyQ4(null); setSurveyQ5(null);
+            setSurveyQ6(null); setSurveyQ7(null);
+
+            setActiveStep('evaluation');
+            setCurrentPostIdx(0);
+            setAnswers(
+              Array(POSTS.length).fill(null).map(() => ({
+                initialAccuracy: null,
+                initialConfidence: null,
+                aiCredibility: null,
+                updatedAccuracy: null,
+                updatedConfidence: null,
+                stage: 0
+              }))
+            );
+            setStage(0);
+            setRatings({
+              initialAccuracy: null,
+              initialConfidence: null,
+              aiCredibility: null,
+              updatedAccuracy: null,
+              updatedConfidence: null
+            });
+          };
+
+          const handleSendRequest = () => {
+            const nextStage = 3;
+            setStage(nextStage);
+            saveCurrentPostState({}, nextStage);
+          };
+
+          const handleMovePrev = () => {
+            if (stage === 0) {
+              if (currentPostIdx > 0) {
+                setCurrentPostIdx(prev => prev - 1);
+              }
+            } else if (stage === 1) { 
+              const target = 0;
+              setStage(target);
+              saveCurrentPostState({}, target);
+            } else if (stage === 2) { 
+              const target = 1;
+              setStage(target);
+              saveCurrentPostState({}, target);
+            } else if (stage === 4) { 
+              const target = 2;
+              setStage(target);
+              saveCurrentPostState({}, target);
+            } else if (stage === 5) { 
+              const target = 4;
+              setStage(target);
+              saveCurrentPostState({}, target);
+            } else if (stage === 6) { 
+              const target = 5;
+              setStage(target);
+              saveCurrentPostState({}, target);
+            }
+          };
+
+          const handleMoveNext = () => {
+            if (stage === 0 && ratings.initialAccuracy === null) return;
+            if (stage === 1 && ratings.initialConfidence === null) return;
+            if (stage === 2) return; 
+            if (stage === 4 && ratings.aiCredibility === null) return;
+            if (stage === 5 && ratings.updatedAccuracy === null) return;
+            if (stage === 6 && ratings.updatedConfidence === null) return;
+
+            if (stage === 0) {
+              const target = 1;
+              setStage(target);
+              saveCurrentPostState({}, target);
+            } else if (stage === 1) {
+              const target = 2;
+              setStage(target);
+              saveCurrentPostState({}, target);
+            } else if (stage === 4) {
+              const target = 5;
+              setStage(target);
+              saveCurrentPostState({}, target);
+            } else if (stage === 5) {
+              const target = 6;
+              setStage(target);
+              saveCurrentPostState({}, target);
+            } else if (stage === 6) {
+              handleNextPost();
+            }
+          };
+
+          const handleNextPost = () => {
+            const currentAnswer = answers[currentPostIdx];
+            if (!currentAnswer) return;
+
+            const existingLogIdx = history.findIndex(
+              item => item.postId === activePost.id && item.sessionId === currentSessionId
+            );
+            
+            const logData = {
+              participantId: participantId.trim().toUpperCase(),
+              sessionId: currentSessionId,
+              postId: activePost.id,
+              postCategory: activePost.category_en,
+              agentId: selectedAgentId,
+              understoodSummary: understoodSummary ? 'Yes' : 'No',
+              initialAccuracy: currentAnswer.initialAccuracy,
+              initialConfidence: currentAnswer.initialConfidence,
+              aiCredibility: currentAnswer.aiCredibility,
+              updatedAccuracy: currentAnswer.updatedAccuracy,
+              updatedConfidence: currentAnswer.updatedConfidence,
+              sq1_knowledgeable: null, sq1_expert: null, sq1_experienced: null,
+              sq2_knowledgeable: null, sq2_expert: null, sq2_experienced: null,
+              sq3: null, sq4: null, sq5: null, sq6: null, sq7: null
+            };
+
+            if (existingLogIdx > -1) {
+              setHistory(prev => {
+                const copy = [...prev];
+                copy[existingLogIdx] = logData;
+                return copy;
+              });
+            } else {
+              setHistory(prev => [...prev, logData]);
+            }
+
+            if (currentPostIdx < shuffledPosts.length - 1) {
+              setCurrentPostIdx(prev => prev + 1);
+            } else {
+              setActiveStep('post_survey');
+            }
+          };
+
+          const handleSubmitSurvey = async () => {
+            setIsSubmitting(true);
+
+            const finalData = history.map(item => {
+              if (item.sessionId === currentSessionId) {
+                return {
+                  ...item,
+                  sq1_knowledgeable: surveyQ1a,
+                  sq1_expert: surveyQ1b,
+                  sq1_experienced: surveyQ1c,
+                  sq2_knowledgeable: surveyQ2a,
+                  sq2_expert: surveyQ2b,
+                  sq2_experienced: surveyQ2c,
+                  sq3: surveyQ3,
+                  sq4: surveyQ4,
+                  sq5: surveyQ5,
+                  sq6: surveyQ6,
+                  sq7: surveyQ7
+                };
+              }
+              return item;
+            });
+
+            setHistory(finalData);
+            const currentSessionData = finalData.filter(item => item.sessionId === currentSessionId);
+
+            if (GOOGLE_SHEETS_WEBHOOK_URL && GOOGLE_SHEETS_WEBHOOK_URL !== "") {
+              try {
+                await fetch(GOOGLE_SHEETS_WEBHOOK_URL, {
+                  method: 'POST',
+                  headers: {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json'
+                  },
+                  body: JSON.stringify({ data: currentSessionData })
+                });
+                console.log("Data successfully synced to remote server.");
+              } catch (error) {
+                console.error("Failed to sync data remotely:", error);
+              }
+            }
+
+            setIsSubmitting(false);
+            setActiveStep('completed');
+          };
+
+          const handleAbandonAndGoHome = () => {
+            setCurrentPostIdx(0);
+            resetRatingsForPost();
+            setSurveyQ1a(null); setSurveyQ1b(null); setSurveyQ1c(null);
+            setSurveyQ2a(null); setSurveyQ2b(null); setSurveyQ2c(null);
+            setSurveyQ3(null); setSurveyQ4(null); setSurveyQ5(null);
+            setSurveyQ6(null); setSurveyQ7(null);
+            setParticipantId('');
+            setActiveStep('login');
+          };
+
+          const resetRatingsForPost = () => {
+            setRatings({
+              initialAccuracy: null,
+              initialConfidence: null,
+              aiCredibility: null,
+              updatedAccuracy: null,
+              updatedConfidence: null
+            });
+            setStage(0);
+          };
+
+          const isMoveUnlocked = () => {
+            if (stage === 0) return ratings.initialAccuracy !== null;
+            if (stage === 1) return ratings.initialConfidence !== null;
+            if (stage === 2) return false; 
+            if (stage === 3) return false; 
+            if (stage === 4) return ratings.aiCredibility !== null;
+            if (stage === 5) return ratings.updatedAccuracy !== null;
+            if (stage === 6) return ratings.updatedConfidence !== null;
+            return false;
+          };
+
+          const isSurveyComplete = () => {
+              return surveyQ1a !== null && surveyQ1b !== null && surveyQ1c !== null &&
+                     surveyQ2a !== null && surveyQ2b !== null && surveyQ2c !== null &&
+                     surveyQ3 !== null && surveyQ4 !== null && surveyQ5 !== null && 
+                     surveyQ6 !== null && surveyQ7 !== null;
+          };
+
+          const renderSubQuestion = (label, anchors, value, setter) => (
+            <div className="pt-4 border-t border-[#EFF3F4] first:border-0 first:pt-0">
+              <p className="font-semibold text-xs text-[#536471] mb-2">{label}</p>
+              <div className="grid grid-cols-7 gap-1.5 max-w-lg mx-auto">
+                {[1, 2, 3, 4, 5, 6, 7].map(num => (
+                  <button
+                    key={num}
+                    type="button"
+                    onClick={() => setter(num)}
+                    className={`h-10 rounded-full text-xs font-bold border transition-all shadow-sm ${value === num ? 'bg-[#0f1419] text-white border-[#0f1419]' : 'bg-white text-[#0f1419] border-[#EFF3F4] hover:border-[#1D9BF0]'}`}
+                  >
+                    {num}
+                  </button>
+                ))}
+              </div>
+              <div className="flex justify-between text-[11px] text-[#536471] font-semibold px-2 mt-1.5 max-w-lg mx-auto">
+                <span>{anchors[0]}</span>
+                <span>{anchors[1]}</span>
+              </div>
+            </div>
+          );
+
+          return (
+            <div className="min-h-screen bg-[#F7F9F9] text-[#0F1419] flex flex-col justify-between font-sans selection:bg-[#1D9BF0]/20">
+              
+              <header className="bg-white border-b border-[#EFF3F4] px-6 py-4 flex justify-between items-center sticky top-0 z-30 shrink-0">
+                <div className="flex items-center gap-3">
+                  {activeStep === 'evaluation' && (
+                    <button
+                      onClick={() => setShowInstructionsModal(true)}
+                      className="px-3.5 py-1.5 text-xs font-bold text-[#1D9BF0] bg-[#1D9BF0]/5 border border-[#1D9BF0]/10 hover:bg-[#1D9BF0]/10 rounded-full transition-all cursor-pointer flex items-center gap-1 animate-fade-in"
+                    >
+                      <IconHelpCircle className="w-3.5 h-3.5" />
+                      <span>{t.instructions}</span>
+                    </button>
+                  )}
+
+                  <button
+                    onClick={() => setLang(prev => prev === 'en' ? 'zh' : 'en')}
+                    className="px-3.5 py-1.5 text-xs font-bold text-[#536471] bg-[#F7F9F9] border border-[#EFF3F4] hover:bg-[#EFF3F4] rounded-full transition-all cursor-pointer flex items-center gap-1.5"
+                    title="Switch Language"
+                  >
+                    <IconGlobe className="w-3.5 h-3.5" />
+                    <span>{t.switchLang}</span>
+                  </button>
+                </div>
+              </header>
+
+              <main className="flex-1 flex flex-col justify-center items-center p-4 md:p-8 max-w-4xl lg:max-w-5xl xl:max-w-6xl w-full mx-auto">
+                <div className="w-full bg-white rounded-2xl shadow-sm border border-[#EFF3F4] overflow-hidden flex flex-col min-h-[500px]">
+                  
+                  {activeStep === 'evaluation' && (
+                    <div className="bg-white border-b border-[#EFF3F4] px-6 py-3.5 flex justify-between items-center shrink-0">
+                      <button
+                        onClick={handleAbandonAndGoHome}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-[#F4212E] bg-[#F4212E]/5 border border-[#F4212E]/10 hover:bg-[#F4212E]/10 transition-all cursor-pointer"
+                      >
+                        <IconRotateCcw className="w-3.5 h-3.5" />
+                        {t.restart}
+                      </button>
+                      <span className="text-xs font-bold text-[#1D9BF0] bg-[#1D9BF0]/10 py-1 px-3 rounded-full">
+                        {t.postIndicator.replace('{current}', currentPostIdx + 1).replace('{total}', shuffledPosts.length)}
+                      </span>
+                    </div>
+                  )}
+
+                  {activeStep === 'login' && (
+                    <div className="p-8 md:p-12 space-y-6 flex-1 flex flex-col justify-center animate-fade-in text-center">
+                      <h1 className="text-3xl font-black text-[#0F1419] tracking-tight">{t.loginTitle}</h1>
+                      <div className="max-w-sm mx-auto space-y-4">
+                        <p className="text-[#536471] text-sm font-semibold mb-1">{t.loginPromptZh}</p>
+                        <p className="text-[#536471] text-sm font-semibold">{t.loginPromptEn}</p>
+                        <input
+                          type="text"
+                          className="w-full px-4 py-3 rounded-xl border border-[#EFF3F4] focus:outline-none focus:border-[#1D9BF0] text-center font-mono text-lg uppercase"
+                          value={participantId}
+                          onChange={e => setParticipantId(e.target.value)}
+                          placeholder="e.g. A01"
+                        />
+                        <p className="text-[#536471] text-xs mt-2 leading-relaxed">{t.loginFormatZh}<br/>{t.loginFormatEn}</p>
+                      </div>
+                      <div className="flex justify-center pt-2">
+                        <button
+                          onClick={handleLogin}
+                          disabled={!participantId.trim()}
+                          className="px-10 py-3 bg-[#1D9BF0] hover:bg-[#1A8CD8] disabled:opacity-50 text-white font-bold rounded-full shadow-sm transition-all cursor-pointer"
+                        >
+                          {t.loginButton}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {activeStep === 'welcome' && (
+                    <div className="p-8 md:p-12 space-y-6 flex-1 flex flex-col justify-center animate-fade-in text-center">
+                      <div className="max-w-xl mx-auto space-y-4">
+                        <h1 className="text-2.5xl font-black text-[#0F1419] tracking-tight" style={{ textWrap: 'balance' }}>
+                          {t.taskTitle}
+                        </h1>
+                        <p className="text-[#536471] text-[15px] leading-relaxed" style={{ textWrap: 'pretty' }}>
+                          {t.welcomeText}
+                        </p>
+                      </div>
+                      <div className="flex justify-center pt-2 animate-fade-in">
+                        <button
+                          onClick={handleStartExperiment}
+                          className="px-8 py-3.5 bg-[#0F1419] hover:bg-[#272C30] text-white font-bold rounded-full text-xs shadow-sm flex items-center gap-2 transition-all cursor-pointer"
+                        >
+                          {t.continueToOnboarding}
+                          <IconChevronRight className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {activeStep === 'agent_intro' && (
+                    <div className="p-6 md:p-8 space-y-6 flex-1 flex flex-col justify-center animate-fade-in">
+                      <div className="space-y-2 text-center max-w-xl mx-auto">
+                        <h2 className="text-2xl font-bold text-[#0F1419]">{t.meetAssistant}</h2>
+                      </div>
+                      <div className="max-w-md w-full mx-auto border border-[#EFF3F4] rounded-2xl p-6 hover:border-[#1D9BF0]/40 transition-all bg-white shadow-sm space-y-4">
+                        <div className="flex items-center gap-3">
+                          <div className={`w-12 h-12 rounded-full bg-gradient-to-br ${assignedAgent.gradient} flex items-center justify-center text-white font-black text-xl select-none shadow-sm`}>
+                            {assignedAgent.avatarLetter}
+                          </div>
+                          <div>
+                            <h3 className="font-bold text-[#0F1419] text-base flex items-center gap-1.5">
+                              {assignedAgent.name}
+                              <span className="text-[10px] bg-[#F7F9F9] text-[#536471] font-bold px-2 py-0.5 rounded">
+                                {lang === 'en' ? assignedAgent.badge_en : assignedAgent.badge_zh}
+                              </span>
+                            </h3>
+                            <p className="text-[11px] text-[#1D9BF0] font-semibold italic mt-0.5">
+                              {lang === 'en' ? assignedAgent.tagline_en : assignedAgent.tagline_zh}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="text-[#536471] text-xs leading-relaxed" style={{ textWrap: 'pretty' }}>
+                          <MiniMarkdown text={lang === 'en' ? assignedAgent.intro_en : assignedAgent.intro_zh} />
+                        </div>
+                      </div>
+                      <div className="flex justify-between items-center pt-4 border-t border-[#EFF3F4]">
+                        <button onClick={() => setActiveStep('welcome')} className="px-4 py-2 text-[#536471] hover:text-[#0F1419] text-sm font-semibold transition-colors cursor-pointer">
+                          {t.backToInstructions}
+                        </button>
+                        <button onClick={handleGoToMemoryCheck} className="px-6 py-3 bg-[#1D9BF0] hover:bg-[#1A8CD8] text-white font-bold rounded-full shadow-sm flex items-center gap-1.5 transition-all cursor-pointer">
+                          {t.next} <IconChevronRight className="w-4 h-4 fill-white text-white" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {activeStep === 'agent_summary' && (
+                    <div className="p-6 md:p-8 space-y-8 flex-1 flex flex-col justify-center animate-fade-in text-center">
+                      <div className="max-w-xl mx-auto bg-[#F7F9F9] p-8 rounded-2xl border border-[#EFF3F4] space-y-6">
+                        <p className="text-[#0F1419] font-medium text-lg leading-relaxed" style={{ textWrap: 'pretty' }}>
+                          {lang === 'en' ? SUMMARY_TEXTS[selectedAgentId].en : SUMMARY_TEXTS[selectedAgentId].zh}
+                        </p>
+                        <div className="pt-6 border-t border-[#EFF3F4] mt-6">
+                          <p className="font-bold text-[#0F1419] mb-4 text-base">{t.understandPrompt}</p>
+                          <div className="flex justify-center gap-4">
+                            <button onClick={() => { setUnderstoodSummary(false); setActiveStep('agent_intro'); }} className="px-8 py-2.5 rounded-full text-sm font-bold border border-[#EFF3F4] text-[#536471] bg-white hover:bg-[#F4212E] hover:text-white hover:border-[#F4212E] transition-all shadow-sm">
+                              {t.btnNo}
+                            </button>
+                            <button onClick={() => { setUnderstoodSummary(true); handleStartEvaluation(); }} className="px-8 py-2.5 rounded-full text-sm font-bold bg-[#1D9BF0] text-white hover:bg-[#1A8CD8] shadow-sm transition-all">
+                              {t.btnYes}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {activeStep === 'evaluation' && (
+                    <div className="p-6 md:p-8 space-y-6 flex-1 flex flex-col justify-between">
+                      
+                      <div className="bg-white border border-[#EFF3F4] rounded-2xl p-5 md:p-6 space-y-4 shadow-sm">
+                        <div className="flex justify-between items-start">
+                          <div className="flex items-center gap-3">
+                            <div className={`w-11 h-11 rounded-full ${activePost.avatarColor} flex items-center justify-center font-extrabold text-sm select-none`}>
+                              {activePost.author.slice(1, 3).toUpperCase()}
+                            </div>
+                            <div>
+                              <div className="flex items-center gap-1.5">
+                                <span className="font-bold text-[#0F1419] text-sm">{activePost.author}</span>
+                              </div>
+                              <div className={`mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-md border text-[11px] font-bold uppercase tracking-wider ${
+                                activePost.category_en === 'Health' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                              }`}>
+                                {activePost.category_en === 'Health' ? <IconActivity className="w-3.5 h-3.5"/> : <IconFlask className="w-3.5 h-3.5"/>}
+                                {t.categoryLabel}: {lang === 'en' ? activePost.category_en : activePost.category_zh}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        <p className="text-[#0F1419] text-[15px] leading-relaxed font-normal whitespace-pre-line mt-2">
+                          {lang === 'en' ? activePost.content_en : activePost.content_zh}
+                        </p>
+                      </div>
+
+                      <div className="flex-1 flex flex-col justify-center pt-2 min-h-[180px]">
+                        
+                        {stage === 0 && (
+                          <div className="space-y-4 py-4 animate-fade-in">
+                            <p className="text-center font-bold text-[#0F1419] text-base">{t.q1Text}</p>
+                            <div className="space-y-3">
+                              <div className="grid grid-cols-7 gap-2 max-w-md mx-auto">
+                                {[1, 2, 3, 4, 5, 6, 7].map((num) => (
+                                  <button key={num} type="button" onClick={() => { setStage(1); saveCurrentPostState({ initialAccuracy: num }, 1); }} className={`h-11 rounded-full text-xs font-bold border transition-all cursor-pointer shadow-sm active:scale-95 ${ratings.initialAccuracy === num ? 'bg-[#0f1419] text-white border-[#0f1419]' : 'bg-white text-[#0f1419] border-[#EFF3F4] hover:border-[#1D9BF0] hover:bg-[#1D9BF0]/5'}`}>
+                                    {num}
+                                  </button>
+                                ))}
+                              </div>
+                              <div className="flex justify-between max-w-md mx-auto text-[11px] text-[#536471] px-2 font-semibold">
+                                <span>{t.q1Anchors[0]}</span><span>{t.q1Anchors[1]}</span>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {stage === 1 && (
+                          <div className="space-y-4 py-4 animate-fade-in">
+                            <p className="text-center font-bold text-[#0F1419] text-base">{t.q2Text}</p>
+                            <div className="space-y-3">
+                              <div className="grid grid-cols-7 gap-2 max-w-md mx-auto">
+                                {[1, 2, 3, 4, 5, 6, 7].map((num) => (
+                                  <button key={num} type="button" onClick={() => { setStage(2); saveCurrentPostState({ initialConfidence: num }, 2); }} className={`h-11 rounded-full text-xs font-bold border transition-all cursor-pointer shadow-sm active:scale-95 ${ratings.initialConfidence === num ? 'bg-[#0f1419] text-white border-[#0f1419]' : 'bg-white text-[#0f1419] border-[#EFF3F4] hover:border-[#1D9BF0] hover:bg-[#1D9BF0]/5'}`}>
+                                    {num}
+                                  </button>
+                                ))}
+                              </div>
+                              <div className="flex justify-between max-w-md mx-auto text-[11px] text-[#536471] px-2 font-semibold">
+                                <span>{t.q2Anchors[0]}</span><span>{t.q2Anchors[1]}</span>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {stage === 2 && (
+                          <div className="space-y-4 py-2 animate-fade-in">
+                            <p className="text-center font-bold text-[#536471] text-xs uppercase tracking-wider">{t.verifyPrompt}</p>
+                            <div className="max-w-2xl w-full mx-auto bg-white border border-[#EFF3F4] rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm hover:border-[#1D9BF0]/40 transition-colors">
+                              <div className="flex flex-col gap-2 flex-1 min-w-0">
+                                <div className="flex">
+                                  <span className={`text-xs font-bold text-white bg-gradient-to-r ${assignedAgent.gradient} px-3.5 py-1 rounded-full select-none shadow-sm`}>
+                                    @{assignedAgent.name}
+                                  </span>
+                                </div>
+                                <span className="text-sm text-[#536471] font-medium leading-relaxed block" style={{ textWrap: 'pretty' }}>{t.assessRequest}</span>
+                              </div>
+                              <button onClick={handleSendRequest} className="px-6 py-2.5 bg-[#1D9BF0] hover:bg-[#1A8CD8] text-white font-bold rounded-full transition-all cursor-pointer text-xs shrink-0 shadow-sm hover:scale-[1.02] active:scale-[0.98]">
+                                {t.sendRequest}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
+                        {stage === 3 && (
+                          <div className="max-w-md mx-auto py-8 text-center space-y-4 animate-pulse">
+                            <div className="flex items-center justify-center gap-3">
+                              <div className={`w-10 h-10 rounded-full bg-gradient-to-br ${assignedAgent.gradient} flex items-center justify-center text-white font-black text-sm`}>
+                                {assignedAgent.avatarLetter}
+                              </div>
+                              <div className="text-left">
+                                <p className="text-sm font-bold text-[#0F1419]">@{assignedAgent.name}</p>
+                                <p className="text-xs text-[#536471]">{t.verifyingText}</p>
+                              </div>
+                            </div>
+                            <div className="w-64 h-1.5 bg-[#EFF3F4] rounded-full overflow-hidden mx-auto">
+                              <div className="h-full bg-[#1D9BF0] transition-all duration-150" style={{ width: `${analyzingProgress}%` }}></div>
+                            </div>
+                          </div>
+                        )}
+
+                        {stage >= 4 && (
+                          <div className="space-y-6 py-2 animate-fade-in">
+                            <div className="max-w-2xl mx-auto shadow-sm rounded-2xl overflow-hidden border border-[#EFF3F4]">
+                              <div className={`p-4 text-white bg-gradient-to-r ${assignedAgent.gradient} flex items-center gap-4`}>
+                                <div className="w-14 h-14 rounded-full bg-white/20 flex items-center justify-center font-black text-2xl border-2 border-white/30 shrink-0">
+                                  {assignedAgent.avatarLetter}
+                                </div>
+                                <div>
+                                  <span className="font-black text-lg block">{assignedAgent.name}</span>
+                                  <span className="text-xs font-bold opacity-90 block mt-0.5">
+                                    {lang === 'en' ? assignedAgent.tagline_en : assignedAgent.tagline_zh}
+                                  </span>
+                                </div>
+                              </div>
+                              <div className="bg-[#F7F9F9] p-5">
+                                <div className="text-[#0f1419] text-sm">
+                                  <MiniMarkdown text={lang === 'en' ? activePost.responses.en[selectedAgentId] : activePost.responses.zh[selectedAgentId]} />
+                                </div>
+                              </div>
+                            </div>
+
+                            {stage === 4 && (
+                              <div className="space-y-3 pt-2 animate-fade-in">
+                                <p className="text-center font-bold text-[#0F1419] text-base">{t.q3Text}</p>
+                                <div className="space-y-2">
+                                  <div className="grid grid-cols-7 gap-2 max-w-md mx-auto">
+                                    {[1, 2, 3, 4, 5, 6, 7].map((num) => (
+                                      <button key={num} type="button" onClick={() => { setStage(5); saveCurrentPostState({ aiCredibility: num }, 5); }} className={`h-11 rounded-full text-xs font-bold border transition-all cursor-pointer shadow-sm ${ratings.aiCredibility === num ? 'bg-[#0f1419] text-white border-[#0f1419]' : 'bg-white text-[#0f1419] border-[#EFF3F4] hover:border-[#1D9BF0] hover:bg-[#1D9BF0]/5'}`}>
+                                        {num}
+                                      </button>
+                                    ))}
+                                  </div>
+                                  <div className="flex justify-between max-w-md mx-auto text-[11px] text-[#536471] px-2 font-semibold">
+                                    <span>{t.q3Anchors[0]}</span><span>{t.q3Anchors[1]}</span>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+
+                            {stage === 5 && (
+                              <div className="space-y-3 pt-2 animate-fade-in">
+                                <p className="text-center font-bold text-[#0F1419] text-base">{t.q4Text}</p>
+                                <div className="space-y-2">
+                                  <div className="grid grid-cols-7 gap-2 max-w-md mx-auto">
+                                    {[1, 2, 3, 4, 5, 6, 7].map((num) => (
+                                      <button key={num} type="button" onClick={() => { setStage(6); saveCurrentPostState({ updatedAccuracy: num }, 6); }} className={`h-11 rounded-full text-xs font-bold border transition-all cursor-pointer shadow-sm ${ratings.updatedAccuracy === num ? 'bg-[#0f1419] text-white border-[#0f1419]' : 'bg-white text-[#0f1419] border-[#EFF3F4] hover:border-[#1D9BF0] hover:bg-[#1D9BF0]/5'}`}>
+                                        {num}
+                                      </button>
+                                    ))}
+                                  </div>
+                                  <div className="flex justify-between max-w-md mx-auto text-[11px] text-[#536471] px-2 font-semibold">
+                                    <span>{t.q4Anchors[0]}</span><span>{t.q4Anchors[1]}</span>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+
+                            {stage === 6 && (
+                              <div className="space-y-3 pt-2 animate-fade-in">
+                                <p className="text-center font-bold text-[#0F1419] text-base">{t.q5Text}</p>
+                                <div className="space-y-2">
+                                  <div className="grid grid-cols-7 gap-2 max-w-md mx-auto">
+                                    {[1, 2, 3, 4, 5, 6, 7].map((num) => (
+                                      <button key={num} type="button" onClick={() => { setStage(6); setRatings(prev => ({ ...prev, updatedConfidence: num })); saveCurrentPostState({ updatedConfidence: num }, 6); }} className={`h-11 rounded-full text-xs font-bold border transition-all cursor-pointer shadow-sm ${ratings.updatedConfidence === num ? 'bg-[#0f1419] text-white border-[#0f1419]' : 'bg-white text-[#0f1419] border-[#EFF3F4] hover:border-[#1D9BF0] hover:bg-[#1D9BF0]/5'}`}>
+                                        {num}
+                                      </button>
+                                    ))}
+                                  </div>
+                                  <div className="flex justify-between max-w-md mx-auto text-[11px] text-[#536471] px-2 font-semibold">
+                                    <span>{t.q5Anchors[0]}</span><span>{t.q5Anchors[1]}</span>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+
+                          </div>
+                        )}
+
+                      </div>
+
+                      <div className="flex justify-between items-center pt-6 border-t border-[#EFF3F4] shrink-0">
+                        <button onClick={handleMovePrev} disabled={currentPostIdx === 0 && stage === 0} className="flex items-center gap-1 px-4 py-2 rounded-full text-xs font-bold border border-[#EFF3F4] text-[#536471] hover:text-[#0F1419] hover:bg-[#F7F9F9] transition-all disabled:opacity-30 disabled:pointer-events-none cursor-pointer">
+                          <IconChevronLeft className="w-4 h-4" />{stage === 0 ? t.previousPost : t.back}
+                        </button>
+                        <button onClick={handleMoveNext} disabled={!isMoveUnlocked()} className="flex items-center gap-1 px-5 py-2.5 rounded-full text-xs font-bold bg-[#1D9BF0] hover:bg-[#1A8CD8] text-white transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-sm">
+                          {stage === 6 && currentPostIdx === shuffledPosts.length - 1 ? t.finishStudy : stage === 6 ? t.nextPost : t.next}<IconChevronRight className="w-4 h-4" />
+                        </button>
+                      </div>
+                      
+                    </div>
+                  )}
+
+                  {activeStep === 'post_survey' && (
+                    <div className="p-6 md:p-12 space-y-8 flex-1 flex flex-col justify-start animate-fade-in overflow-y-auto">
+                      <div className="max-w-2xl mx-auto text-center space-y-3">
+                        <h2 className="text-xl font-black text-[#0F1419]">{t.postSurveyTitle}</h2>
+                        <p className="text-xs text-[#536471] italic leading-relaxed" style={{ textWrap: 'pretty' }}>{t.surveyHeading}</p>
+                      </div>
+
+                      <div className="max-w-xl w-full mx-auto space-y-8">
+                        
+                        {/* EXPERTISE SECTION */}
+                        <div className="space-y-4">
+                          <h3 className="font-bold text-[#1D9BF0] text-sm border-b border-[#EFF3F4] pb-2">{t.sectionExpertise}</h3>
+                          
+                          <div className="space-y-3 bg-[#F7F9F9] p-5 rounded-2xl border border-[#EFF3F4]">
+                            <p className="font-bold text-sm text-[#0F1419]">{t.sq1_title}</p>
+                            {renderSubQuestion(t.lbl_knowledgeable, t.anchors_knowledgeable, surveyQ1a, setSurveyQ1a)}
+                            {renderSubQuestion(t.lbl_expert, t.anchors_expert, surveyQ1b, setSurveyQ1b)}
+                            {renderSubQuestion(t.lbl_experienced, t.anchors_experienced, surveyQ1c, setSurveyQ1c)}
+                          </div>
+
+                          <div className="space-y-3 bg-[#F7F9F9] p-5 rounded-2xl border border-[#EFF3F4]">
+                            <p className="font-bold text-sm text-[#0F1419]">{t.sq2_title}</p>
+                            {renderSubQuestion(t.lbl_knowledgeable, t.anchors_knowledgeable, surveyQ2a, setSurveyQ2a)}
+                            {renderSubQuestion(t.lbl_expert, t.anchors_expert, surveyQ2b, setSurveyQ2b)}
+                            {renderSubQuestion(t.lbl_experienced, t.anchors_experienced, surveyQ2c, setSurveyQ2c)}
+                          </div>
+
+                          <div className="space-y-3 bg-[#F7F9F9] p-5 rounded-2xl border border-[#EFF3F4]">
+                            <p className="font-bold text-sm text-[#0F1419]">{t.sq3_text}</p>
+                            <div className="grid grid-cols-7 gap-1.5 max-w-lg mx-auto">
+                              {[1, 2, 3, 4, 5, 6, 7].map((num) => (
+                                <button key={num} type="button" onClick={() => setSurveyQ3(num)} className={`h-11 rounded-full text-xs font-bold border transition-all cursor-pointer shadow-sm ${surveyQ3 === num ? 'bg-[#0f1419] text-white border-[#0f1419]' : 'bg-white text-[#0f1419] border-[#EFF3F4] hover:border-[#1D9BF0] hover:bg-[#1D9BF0]/5'}`}>
+                                  {num}
+                                </button>
+                              ))}
+                            </div>
+                            <div className="flex justify-between text-[11px] text-[#536471] font-semibold px-2 max-w-lg mx-auto">
+                              <span>{t.sq3_anchors[0]}</span><span>{t.sq3_anchors[1]}</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* COMPETENCE SECTION */}
+                        <div className="space-y-4">
+                          <h3 className="font-bold text-[#1D9BF0] text-sm border-b border-[#EFF3F4] pb-2">{t.sectionCompetence}</h3>
+                          
+                          <div className="space-y-3 bg-[#F7F9F9] p-5 rounded-2xl border border-[#EFF3F4]">
+                            <p className="font-bold text-sm text-[#0F1419]">{t.sq4_text}</p>
+                            <div className="grid grid-cols-7 gap-1.5 max-w-lg mx-auto">
+                              {[1, 2, 3, 4, 5, 6, 7].map((num) => (
+                                <button key={num} type="button" onClick={() => setSurveyQ4(num)} className={`h-11 rounded-full text-xs font-bold border transition-all cursor-pointer shadow-sm ${surveyQ4 === num ? 'bg-[#0f1419] text-white border-[#0f1419]' : 'bg-white text-[#0f1419] border-[#EFF3F4] hover:border-[#1D9BF0] hover:bg-[#1D9BF0]/5'}`}>
+                                  {num}
+                                </button>
+                              ))}
+                            </div>
+                            <div className="flex justify-between text-[11px] text-[#536471] font-semibold px-2 max-w-lg mx-auto">
+                              <span>{t.sq4_anchors[0]}</span><span>{t.sq4_anchors[1]}</span>
+                            </div>
+                          </div>
+
+                          <div className="space-y-3 bg-[#F7F9F9] p-5 rounded-2xl border border-[#EFF3F4]">
+                            <p className="font-bold text-sm text-[#0F1419]">{t.sq5_text}</p>
+                            <div className="grid grid-cols-7 gap-1.5 max-w-lg mx-auto">
+                              {[1, 2, 3, 4, 5, 6, 7].map((num) => (
+                                <button key={num} type="button" onClick={() => setSurveyQ5(num)} className={`h-11 rounded-full text-xs font-bold border transition-all cursor-pointer shadow-sm ${surveyQ5 === num ? 'bg-[#0f1419] text-white border-[#0f1419]' : 'bg-white text-[#0f1419] border-[#EFF3F4] hover:border-[#1D9BF0] hover:bg-[#1D9BF0]/5'}`}>
+                                  {num}
+                                </button>
+                              ))}
+                            </div>
+                            <div className="flex justify-between text-[11px] text-[#536471] font-semibold px-2 max-w-lg mx-auto">
+                              <span>{t.sq5_anchors[0]}</span><span>{t.sq5_anchors[1]}</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* EMOTIONAL SECTION */}
+                        <div className="space-y-4">
+                          <h3 className="font-bold text-[#1D9BF0] text-sm border-b border-[#EFF3F4] pb-2">{t.sectionEmotional}</h3>
+                          
+                          <div className="space-y-3 bg-[#F7F9F9] p-5 rounded-2xl border border-[#EFF3F4]">
+                            <p className="font-bold text-sm text-[#0F1419]">{t.sq6_text}</p>
+                            <div className="grid grid-cols-7 gap-1.5 max-w-lg mx-auto">
+                              {[1, 2, 3, 4, 5, 6, 7].map((num) => (
+                                <button key={num} type="button" onClick={() => setSurveyQ6(num)} className={`h-11 rounded-full text-xs font-bold border transition-all cursor-pointer shadow-sm ${surveyQ6 === num ? 'bg-[#0f1419] text-white border-[#0f1419]' : 'bg-white text-[#0f1419] border-[#EFF3F4] hover:border-[#1D9BF0] hover:bg-[#1D9BF0]/5'}`}>
+                                  {num}
+                                </button>
+                              ))}
+                            </div>
+                            <div className="flex justify-between text-[11px] text-[#536471] font-semibold px-2 max-w-lg mx-auto">
+                              <span>{t.sq6_anchors[0]}</span><span>{t.sq6_anchors[1]}</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* CONTINUED USE INTENTION */}
+                        <div className="space-y-4">
+                          <h3 className="font-bold text-[#1D9BF0] text-sm border-b border-[#EFF3F4] pb-2">{t.sectionIntent}</h3>
+                          
+                          <div className="space-y-3 bg-[#F7F9F9] p-5 rounded-2xl border border-[#EFF3F4]">
+                            <p className="font-bold text-sm text-[#0F1419]">{t.sq7_text}</p>
+                            <div className="grid grid-cols-7 gap-1.5 max-w-lg mx-auto">
+                              {[1, 2, 3, 4, 5, 6, 7].map((num) => (
+                                <button key={num} type="button" onClick={() => setSurveyQ7(num)} className={`h-11 rounded-full text-xs font-bold border transition-all cursor-pointer shadow-sm ${surveyQ7 === num ? 'bg-[#0f1419] text-white border-[#0f1419]' : 'bg-white text-[#0f1419] border-[#EFF3F4] hover:border-[#1D9BF0] hover:bg-[#1D9BF0]/5'}`}>
+                                  {num}
+                                </button>
+                              ))}
+                            </div>
+                            <div className="flex justify-between text-[11px] text-[#536471] font-semibold px-2 max-w-lg mx-auto">
+                              <span>{t.sq7_anchors[0]}</span><span>{t.sq7_anchors[1]}</span>
+                            </div>
+                          </div>
+                        </div>
+
+                      </div>
+
+                      <div className="flex justify-center pt-4 pb-12">
+                        <button onClick={handleSubmitSurvey} disabled={!isSurveyComplete() || isSubmitting} className="px-8 py-3.5 bg-[#1D9BF0] hover:bg-[#1A8CD8] disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold rounded-full text-xs shadow-sm flex items-center gap-2 transition-all cursor-pointer">
+                          {isSubmitting ? <IconLoader className="w-4 h-4 animate-spin" /> : <React.Fragment>{t.submitFinish}<IconChevronRight className="w-4 h-4" /></React.Fragment>}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {activeStep === 'completed' && (
+                    <div className="p-8 md:p-12 space-y-6 text-center max-w-md mx-auto flex-1 flex flex-col justify-center animate-fade-in">
+                      <div className="w-16 h-16 bg-[#00BA7C]/10 text-[#00BA7C] rounded-full flex items-center justify-center mx-auto border border-[#00BA7C]/20">
+                        <IconCheckCircle className="w-8 h-8" />
+                      </div>
+                      <div className="space-y-2">
+                        <h2 className="text-2.5xl font-extrabold text-[#0F1419] tracking-tight">{t.completedTitle}</h2>
+                        <p className="text-[#536471] text-xs leading-relaxed">{t.completedText}</p>
+                      </div>
+                    </div>
+                  )}
+
+                </div>
+              </main>
+
+              {showInstructionsModal && (
+                <div className="fixed inset-0 bg-[#0F1419]/40 backdrop-blur-sm flex justify-center items-center z-50 animate-fade-in p-4">
+                  <div className="bg-white rounded-2xl border border-[#EFF3F4] max-w-md w-full p-6 shadow-2xl relative space-y-4">
+                    <button onClick={() => setShowInstructionsModal(false)} className="absolute top-4 right-4 p-1.5 text-[#536471] hover:bg-[#F7F9F9] rounded-full transition-colors cursor-pointer">
+                      <IconX className="w-4.5 h-4.5" />
+                    </button>
+                    <h3 className="text-lg font-black text-[#0F1419]">{t.modalInstructionTitle}</h3>
+                    <p className="text-sm text-[#536471] leading-relaxed" style={{ textWrap: 'pretty' }}>{t.welcomeText}</p>
+                    <div className="pt-2 flex justify-end">
+                      <button onClick={() => setShowInstructionsModal(false)} className="px-5 py-2 bg-[#0F1419] text-white text-xs font-bold rounded-full hover:bg-[#272C30]">{t.modalGotIt}</button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+            </div>
+          );
+        }
+
+        const container = document.getElementById('root');
+        const root = ReactDOM.createRoot(container);
+        root.render(<App />);
+    </script>
+</body>
+</html>
